@@ -50,16 +50,19 @@ const THEMES=[
   {id:"gold",name:"Midnight Gold",desc:"Black and gold, premium feel",bg:"#0A0A0C",fg:"#D4AF37",font:"800 26px Archivo,sans-serif"},
   {id:"forest",name:"Forest",desc:"Dark green with fresh mint",bg:"#06120C",fg:"#22C55E",font:"800 26px 'Barlow Condensed',sans-serif"},
   {id:"neon",name:"Neon",desc:"Purple and pink, night-gym energy",bg:"#0C0716",fg:"#C04CFF",font:"400 26px Anton,Impact,sans-serif"},
+  {id:"yellow",name:"Sunburst Yellow",desc:"Bright yellow on deep black",bg:"#100E05",fg:"#FFD400",font:"800 26px 'Barlow Condensed',sans-serif"},
+  {id:"orange",name:"Blaze Orange",desc:"Fiery orange, high energy",bg:"#120905",fg:"#FF5F1F",font:"800 26px 'Barlow Condensed',sans-serif"},
+  {id:"purple",name:"Royal Purple",desc:"Rich violet with gold records",bg:"#0D0918",fg:"#8B5CF6",font:"800 26px 'Barlow Condensed',sans-serif"},
   {id:"daylight",name:"Daylight",desc:"Light and clean, red accents",bg:"#F4F5F8",fg:"#E11D2E",font:"800 26px 'Barlow Condensed',sans-serif"}];
 const THEME_KEY="daanav-theme";
-const THEME_BASE={ocean:"red",gold:"red",forest:"red",daylight:"red",saffron:"iron",neon:"iron"};
+const THEME_BASE={ocean:"red",gold:"red",forest:"red",daylight:"red",yellow:"red",orange:"red",purple:"red",saffron:"iron",neon:"iron"};
 function curTheme(){const t=document.documentElement.dataset.theme;return THEMES.some(x=>x.id===t)?t:"red"}
 function applyTheme(t){
   if(!THEMES.some(x=>x.id===t))t="red";
   document.documentElement.dataset.theme=t;document.documentElement.dataset.base=THEME_BASE[t]||t;
   setTimeout(()=>fitText(),0);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fitText());
   try{localStorage.setItem(THEME_KEY,t)}catch(e){}
-  const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",{red:"#B3121F",iron:"#0E0E11",chalk:"#D4FF3A",ocean:"#0B5FA8",saffron:"#E25C00",gold:"#0A0A0C",forest:"#0E7A3A",neon:"#8A2BE2",daylight:"#B3121F"}[t]);
+  const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",{red:"#B3121F",iron:"#0E0E11",chalk:"#D4FF3A",ocean:"#0B5FA8",saffron:"#E25C00",gold:"#0A0A0C",forest:"#0E7A3A",neon:"#8A2BE2",daylight:"#B3121F",yellow:"#F5A300",orange:"#D63A0C",purple:"#5B21B6"}[t]);
 }
 const blank=()=>({workouts:[],active:null,custom:{},profile:{},pending:{up:{},del:{},state:0}});
 let S=blank();
@@ -1231,6 +1234,9 @@ const APP_URL="aggvishal.github.io/daanav";
 const SHARE_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
 let shareBlob=null,shareUrl="";
 const STORY={
+  yellow:{bg:["#2E2706","#100E05"],ink:"#FFF9E0",mute:"rgba(255,249,224,.65)",acc:"#FFD400",accInk:"#1A1500",hot:"#FF7A3D",hotInk:"#1F0A00",card:"rgba(255,255,255,.07)",line:"rgba(255,255,255,.12)",disp:"800 {s}px 'Barlow Condensed',sans-serif",h:["DAANAV","UNLEASHED"]},
+  orange:{bg:["#3A1606","#120905"],ink:"#FFF1E8",mute:"rgba(255,241,232,.65)",acc:"#FF5F1F",accInk:"#FFFFFF",hot:"#FFD166",hotInk:"#2A1E00",card:"rgba(255,255,255,.07)",line:"rgba(255,255,255,.12)",disp:"800 {s}px 'Barlow Condensed',sans-serif",h:["DAANAV","UNLEASHED"]},
+  purple:{bg:["#2A1652","#0D0918"],ink:"#F3EEFF",mute:"rgba(243,238,255,.65)",acc:"#8B5CF6",accInk:"#FFFFFF",hot:"#FFD166",hotInk:"#2A1E00",card:"rgba(255,255,255,.07)",line:"rgba(255,255,255,.12)",disp:"800 {s}px 'Barlow Condensed',sans-serif",h:["DAANAV","UNLEASHED"]},
   ocean:{bg:["#0B2747","#07111F"],ink:"#FFFFFF",mute:"rgba(234,244,255,.65)",acc:"#1FB6FF",accInk:"#00182A",hot:"#FFD166",hotInk:"#2A1E00",card:"rgba(255,255,255,.07)",line:"rgba(255,255,255,.12)",disp:"800 {s}px 'Barlow Condensed',sans-serif",h:["DAANAV","UNLEASHED"]},
   saffron:{bg:["#3A1A04","#150B03"],ink:"#FFF4E8",mute:"rgba(255,244,232,.65)",acc:"#FF8A00",accInk:"#1C0C00",hot:"#FFE066",hotInk:"#2A1E00",card:"rgba(255,255,255,.07)",line:"rgba(255,255,255,.12)",disp:"400 {s}px Anton,Impact,sans-serif",h:["AGNI","MODE."]},
   gold:{bg:["#1E1A0E","#0A0A0C"],ink:"#F6EEDB",mute:"rgba(246,238,219,.6)",acc:"#D4AF37",accInk:"#1A1404",hot:"#F7D774",hotInk:"#1A1404",card:"rgba(255,255,255,.06)",line:"rgba(255,255,255,.1)",disp:"800 {s}px Archivo,sans-serif",h:["GOLDEN","SESSION."]},

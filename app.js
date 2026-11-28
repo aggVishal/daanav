@@ -1880,7 +1880,7 @@ function viewAdmin(){
   const pw=(user.providers||[]).includes("password")&&!(user.providers||[]).includes("google.com");
   if(pw&&!user.emailVerified)return '<section class="card"><h3>Verify your email to unlock Admin</h3><p class="sub">For security, admin changes only work from a verified email. We’ll send a link to <b>'+esc(user.email)+'</b>. Or sign in with Google using this email instead.</p>'+
     '<button class="btn wide" data-adm="verify">Send verification email</button><button class="btn ghost wide" data-adm="verified" style="margin-top:8px">I’ve verified it</button>'+amsg("verify")+'</section>';
-  let h='<div class="admtabs" role="tablist">'+ADM_TABS.map(([id,l])=>'<button class="chip'+(admSub===id?' on':'')+'" role="tab" aria-selected="'+(admSub===id)+'" data-admsub="'+id+'">'+l+'</button>').join("")+'</div>';
+  let h='<section class="card admnav"><div class="admtabs" role="tablist">'+ADM_TABS.map(([id,l])=>'<button class="chip'+(admSub===id?' on':'')+'" role="tab" aria-selected="'+(admSub===id)+'" data-admsub="'+id+'">'+l+'</button>').join("")+'</div></section>';
   const P=CONF.pricing,O=CONF.offer,R=CONF.referral,G=CONF.general,dis=admBusy?" disabled":"";
   const saveBtn=lbl=>'<button class="btn wide" type="submit" style="margin-top:14px"'+dis+'>'+(admBusy?"Saving…":lbl||"Save")+'</button>';
   if(admSub==="pricing"){

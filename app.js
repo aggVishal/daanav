@@ -57,6 +57,9 @@ const THEMES=[
 const THEME_KEY="daanav-theme";
 const THEME_BASE={ocean:"red",gold:"red",forest:"red",daylight:"red",yellow:"red",orange:"red",purple:"red",saffron:"iron",neon:"iron"};
 function curTheme(){const t=document.documentElement.dataset.theme;return THEMES.some(x=>x.id===t)?t:"red"}
+/* Admin-chosen default theme, used until a person picks their own in Account. */
+function defaultTheme(){try{const t=CONF.general.defaultTheme;return THEMES.some(x=>x.id===t)?t:"red"}catch(e){return"red"}}
+function applyDefaultTheme(){if(!(S&&S.profile&&S.profile.theme)&&curTheme()!==defaultTheme())applyTheme(defaultTheme())}
 function applyTheme(t){
   if(!THEMES.some(x=>x.id===t))t="red";
   document.documentElement.dataset.theme=t;document.documentElement.dataset.base=THEME_BASE[t]||t;
@@ -73,7 +76,7 @@ let authEmail="",authName="",pendingName="",authGender="",pendingGender="",ready
 const cacheKey=()=>"daanav-v1:"+(user?user.id:"none");
 function loadCache(){
   S=blank();
-  setTimeout(()=>{if(S.profile&&S.profile.theme)applyTheme(S.profile.theme)},0);
+  setTimeout(()=>{if(S.profile&&S.profile.theme)applyTheme(S.profile.theme);else applyDefaultTheme()},0);
   try{const d=JSON.parse(localStorage.getItem(cacheKey())||"null");if(d&&Array.isArray(d.workouts)){Object.assign(S,d);S.pending=Object.assign(blank().pending,d.pending||{})}}catch(e){}
 }
 function save(){
@@ -137,7 +140,7 @@ async function pull(){
     for(const id of Object.keys(S.pending.up))if(!merged.some(w=>w.id===id)&&local.has(id))merged.push(local.get(id));
     S.workouts=merged;
     if(!S.pending.state){
-      if(st.exists()){const d=st.data();S.custom=d.custom||{};S.profile=d.profile&&typeof d.profile==="object"?d.profile:{};if(S.profile.theme)applyTheme(S.profile.theme);const act=d.active||null;
+      if(st.exists()){const d=st.data();S.custom=d.custom||{};S.profile=d.profile&&typeof d.profile==="object"?d.profile:{};if(S.profile.theme)applyTheme(S.profile.theme);else applyDefaultTheme();const act=d.active||null;
         if(JSON.stringify(act)!==JSON.stringify(S.active||null)){S.active=act;draft={w:"",r:""}}}
       else if(S.active||Object.keys(S.custom).length)markState();
     }
@@ -726,8 +729,8 @@ function viewGuestAccount(){
   h+=(isGuest()?'<section class="card"><h3>Profile photo</h3>'+photoBlock("G")+'</section>':'')+genderSection();
   h+='<section class="card"><h3>Theme</h3><div class="themes" role="radiogroup" aria-label="App theme">'+THEMES.map(t=>
     '<button class="theme" role="radio" aria-checked="'+(t.id===ct)+'" data-themepick="'+t.id+'"><span class="sw" style="background:'+t.bg+';color:'+t.fg+';font:'+t.font+'">Aa</span>'+
-    '<span><b>'+t.name+(t.id==="red"?' <small style="display:inline;font-weight:600">· default</small>':'')+'</b><small>'+t.desc+'</small></span>'+
-    '<span class="tick" aria-hidden="true">'+(t.id===ct?'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'')+'</span></button>').join("")+'</div></section>';
+    '<span><b>'+t.name+(t.id===defaultTheme()?' <small style="display:inline;font-weight:600">· default</small>':'')+'</b><small>'+t.desc+'</small></span>'+
+    '<span class="tick" aria-hidden="true">'+(t.id===ct?'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'')+'</span></button>').join("")+'</div>'+(S.profile&&S.profile.theme?'<button class="link" data-act="themedefault" style="margin-top:10px">Use the app’s default theme ('+esc(THEMES.find(x=>x.id===defaultTheme()).name)+')</button>':'')+'</section>';
   h+='<section class="card"><button class="btn danger wide" data-act="guestexit">'+SIGNOUT_ICON+'Leave trial mode</button><p class="sub" style="margin:10px 0 0">Your trial workouts stay on this phone and come back if you try again or sign up.</p></section>';
   return h;
 }
@@ -827,8 +830,8 @@ function viewAccount(){
   h+=(isGuest()?'<section class="card"><h3>Profile photo</h3>'+photoBlock("G")+'</section>':'')+genderSection();
   h+='<section class="card"><h3>Theme</h3><div class="themes" role="radiogroup" aria-label="App theme">'+THEMES.map(t=>
     '<button class="theme" role="radio" aria-checked="'+(t.id===ct)+'" data-themepick="'+t.id+'"><span class="sw" style="background:'+t.bg+';color:'+t.fg+';font:'+t.font+'">Aa</span>'+
-    '<span><b>'+t.name+(t.id==="red"?' <small style="display:inline;font-weight:600">· default</small>':'')+'</b><small>'+t.desc+'</small></span>'+
-    '<span class="tick" aria-hidden="true">'+(t.id===ct?'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'')+'</span></button>').join("")+'</div></section>';
+    '<span><b>'+t.name+(t.id===defaultTheme()?' <small style="display:inline;font-weight:600">· default</small>':'')+'</b><small>'+t.desc+'</small></span>'+
+    '<span class="tick" aria-hidden="true">'+(t.id===ct?'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'')+'</span></button>').join("")+'</div>'+(S.profile&&S.profile.theme?'<button class="link" data-act="themedefault" style="margin-top:10px">Use the app’s default theme ('+esc(THEMES.find(x=>x.id===defaultTheme()).name)+')</button>':'')+'</section>';
   if(pw){
     h+='<section class="card"><h3>Change password</h3><form id="pwForm"><label class="fl" for="pw-cur">Current password</label><input type="password" id="pw-cur" autocomplete="current-password">'+
       '<label class="fl" for="pw-new">New password</label><input type="password" id="pw-new" minlength="6" autocomplete="new-password">'+
@@ -1612,6 +1615,7 @@ app.addEventListener("click",e=>{
     case"signout":signOut();break;
     case"shareinvite":shareInvite();break;
     case"homemore":homeShow+=15;render();break;
+    case"themedefault":{const p=Object.assign({},S.profile);delete p.theme;S.profile=p;markState();applyTheme(defaultTheme());render();toast("Using the app’s default theme",null);break}
     case"runform":openRunForm();break;
     case"saverun":saveRun();break;
     case"cancelrun":runForm=null;navPopIf("ex",1);render();break;
@@ -1717,7 +1721,7 @@ function defConf(){return{
     {id:"lifetime",name:"Lifetime",price:3999,months:0,active:false,tag:"Best value"}]},
   offer:{active:false,percent:20,label:"Launch offer",endsOn:""},
   referral:{enabled:false,rewardDays:30,friendPercent:10},
-  general:{guestMode:true,announcement:""}}}
+  general:{guestMode:true,announcement:"",defaultTheme:"red"}}}
 function mergeConf(d){
   const b=defConf();if(!d||typeof d!=="object")return b;
   for(const k of["pricing","offer","referral","general"])if(d[k]&&typeof d[k]==="object")Object.assign(b[k],d[k]);
@@ -1731,7 +1735,7 @@ try{const r=new URLSearchParams(location.search).get("ref");if(r){localStorage.s
 const confRef=()=>FB.doc(fdb,"config","app");
 async function loadConf(){
   if(!fdb||!navigator.onLine)return;
-  try{const s=await timeout(FB.getDoc(confRef()),10000);CONF=mergeConf(s.exists()?s.data():null);try{localStorage.setItem(CONF_KEY,JSON.stringify(CONF))}catch(e){}render()}catch(e){}
+  try{const s=await timeout(FB.getDoc(confRef()),10000);CONF=mergeConf(s.exists()?s.data():null);try{localStorage.setItem(CONF_KEY,JSON.stringify(CONF))}catch(e){}if(user)applyDefaultTheme();render()}catch(e){}
 }
 const offerLive=()=>!!(CONF.offer.active&&CONF.offer.percent>0&&(!CONF.offer.endsOn||CONF.offer.endsOn>=dkey(new Date())));
 const money=v=>(CUR_SYM[CONF.pricing.currency]||CONF.pricing.currency+" ")+(Math.round(v*100)/100).toLocaleString("en-IN");
@@ -1862,7 +1866,7 @@ function admErr(e){const c=e&&e.code||"";return /permission/.test(c)?"Permission
 async function saveConf(next,k){
   if(!navigator.onLine){admMsg[k]={t:"You’re offline. Connect to save."};render();return}
   admBusy=true;render();
-  try{await timeout(FB.setDoc(confRef(),Object.assign(clean(next),{updatedAt:stamp(),updatedBy:user.email})),12000);CONF=mergeConf(next);try{localStorage.setItem(CONF_KEY,JSON.stringify(CONF))}catch(e){}admMsg[k]={t:"Saved. Users get this the next time they open the app.",ok:true}}
+  try{await timeout(FB.setDoc(confRef(),Object.assign(clean(next),{updatedAt:stamp(),updatedBy:user.email})),12000);CONF=mergeConf(next);try{localStorage.setItem(CONF_KEY,JSON.stringify(CONF))}catch(e){}applyDefaultTheme();admMsg[k]={t:"Saved. Users get this the next time they open the app.",ok:true}}
   catch(e){admMsg[k]={t:admErr(e)}}
   admBusy=false;render();
 }
@@ -1940,6 +1944,9 @@ function viewAdmin(){
       h+='</div><p class="sub" style="margin:10px 0 0">“Last used” updates whenever someone opens the app (at most every 15 minutes). People appear after they open the updated app once. Guests aren’t listed.</p>'+amsg("users")+'</section>'}
   }else{
     h+='<section class="card"><h3>General</h3><form id="admGen">'+sw("guestMode",G.guestMode,"Allow trying without an account","Shows “Try without signing up” on the sign-in screen.")+
+      '<label class="fl" for="admTheme">Default theme</label><select name="defaultTheme" id="admTheme">'+THEMES.map(t=>'<option value="'+t.id+'"'+(t.id===(G.defaultTheme||"red")?" selected":"")+'>'+esc(t.name)+'</option>').join("")+'</select>'+
+      '<small class="mute" style="display:block;margin:6px 0 4px">Everyone who hasn’t picked their own theme in Account sees this one, including the sign-in screen. People can still choose any theme for themselves.</small>'+
+      '<div class="themeprev">'+THEMES.map(t=>'<button type="button" class="tp'+(t.id===(G.defaultTheme||"red")?" on":"")+'" data-tpv="'+t.id+'" title="'+esc(t.name)+'" style="background:'+t.bg+';color:'+t.fg+'"><span style="font:'+t.font.replace("26px","15px")+'">Aa</span></button>').join("")+'</div>'+
       '<label class="fl">Announcement banner (optional)</label><textarea name="announcement" maxlength="160" rows="3" placeholder="e.g. New: share your workouts to Instagram!">'+esc(G.announcement)+'</textarea><small class="mute">Shown at the top of the app for everyone. Leave empty to hide.</small>'+
       saveBtn("Save")+amsg("general")+'</form></section>'+
       '<section class="card"><h3>Admin access</h3><p class="sub">Only <b>'+ADMIN_EMAIL+'</b> can open Admin. This is set in the app code and enforced by the Firestore rules.</p></section>';
@@ -1959,7 +1966,7 @@ app.addEventListener("submit",e=>{
     C.pricing.plans=C.pricing.plans.map(p=>Object.assign(p,{active:f.elements["on_"+p.id].checked,name:(fv(f,"name_"+p.id).trim()||p.name).slice(0,24),price:Math.round(fn(f,"price_"+p.id,0,1e6)),tag:fv(f,"tag_"+p.id).trim().slice(0,20)}));saveConf(C,"pricing")}
   else if(id==="admOffer"){C.offer={active:f.elements.active.checked,label:fv(f,"label").trim().slice(0,40),percent:Math.round(fn(f,"percent",1,90)),endsOn:fv(f,"endsOn")};saveConf(C,"offers")}
   else if(id==="admRef"){C.referral={enabled:f.elements.enabled.checked,rewardDays:Math.round(fn(f,"rewardDays",0,365)),friendPercent:Math.round(fn(f,"friendPercent",0,90))};saveConf(C,"referrals")}
-  else if(id==="admGen"){C.general={guestMode:f.elements.guestMode.checked,announcement:fv(f,"announcement").trim().slice(0,160)};saveConf(C,"general")}
+  else if(id==="admGen"){const dt=fv(f,"defaultTheme");C.general={guestMode:f.elements.guestMode.checked,announcement:fv(f,"announcement").trim().slice(0,160),defaultTheme:THEMES.some(x=>x.id===dt)?dt:"red"};saveConf(C,"general")}
   else if(id==="admCoupon")createCoupon(f);
 });
 async function createCoupon(f){
@@ -1974,9 +1981,10 @@ async function createCoupon(f){
   admBusy=false;render();
 }
 app.addEventListener("click",async e=>{
-  const b=e.target.closest("[data-admsub],[data-admsort],[data-adm],[data-adm-cdel]");if(!b)return;
+  const b=e.target.closest("[data-admsub],[data-admsort],[data-tpv],[data-adm],[data-adm-cdel]");if(!b)return;
   if(b.dataset.admsub){admSub=b.dataset.admsub;if(admSub==="users"){admLoaded.users=0}render();return}
   if(b.dataset.admsort){admSort=b.dataset.admsort;render();return}
+  if(b.dataset.tpv){const sel=document.getElementById("admTheme");if(sel)sel.value=b.dataset.tpv;document.querySelectorAll(".themeprev .tp").forEach(x=>x.classList.toggle("on",x===b));return}
   if(b.dataset.admCdel){if(!isAdmin())return;const id=b.dataset.admCdel,c=admCoupons.find(x=>x.id===id);
     try{await timeout(FB.deleteDoc(FB.doc(fdb,"coupons",id)),12000);admCoupons=admCoupons.filter(x=>x.id!==id);render();
       toast(id+" deleted",async()=>{const d=Object.assign({},c);delete d.id;try{await FB.setDoc(FB.doc(fdb,"coupons",id),d);admCoupons=admCoupons.concat([c]).sort((a,b)=>a.id.localeCompare(b.id));render()}catch(e2){}})}

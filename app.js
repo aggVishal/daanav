@@ -1289,15 +1289,42 @@ function shareDataFor(w){
 async function shareWorkout(wid){const w=S.workouts.find(x=>x.id===wid);if(!w)return;if(w.photo&&!PH[w.id]){const d=await idbGet(phKey(w.id));if(d)PH[w.id]=d}openShare(isRun(w)?runSpec(w):workoutSpec(shareDataFor(w)))}
 function runDaysIn(ym){const out=[];for(let i=1;i<=31;i++){const k=ym+"-"+pad(i);if(S.workouts.some(x=>x.date===k)&&dayAct(k)==="run")out.push(i)}return out}
 function runSpec(w){const d=shareDataFor(w),k=w.run.km,m=w.run.mins,tod=timeOfDay(w);
-  return{photo:PH[w.id]||"",dateLabel:long(w.date).toUpperCase(),kicker:((tod?tod+" ":"")+"RUN").toUpperCase(),h:{red:["RAN IT.","OWNED IT."],iron:["MILES","EARNED."],chalk:["RUN","DONE."]}[curTheme()],
+  return{pairs:[["Distance",kmStr(k)+" km"],["Pace",paceStr(m,k)+" /km"],["Time",(m>=60?Math.floor(m/60)+"h "+(m%60)+"m":m+"m")],["Speed",(Math.round(k/(m/60)*10)/10)+" km/h"],["Streak",pl(d.streak||0,"week")]],
+    photo:PH[w.id]||"",dateLabel:long(w.date).toUpperCase(),kicker:((tod?tod+" ":"")+"RUN").toUpperCase(),h:{red:["RAN IT.","OWNED IT."],iron:["MILES","EARNED."],chalk:["RUN","DONE."]}[curTheme()],
     stats:[["DISTANCE",kmStr(k),"km",true],["TIME",String(m),"min"],["PACE",paceStr(m,k),"/km"],["SPEED",String(Math.round(k/(m/60)*10)/10),"km/h"]],
     ym:monthOf(w.date),cal:d.cal,runDays:runDaysIn(monthOf(w.date)),mark:[+w.date.slice(8)],streak:d.streak,monthDays:d.monthDays,rows:d.trophies.map(t=>({name:t.name,right:"",badge:"TROPHY"}))}}
 function workoutSpec(d){
   const prN=new Set(d.prs.map(p=>p.name));
-  return{photo:PH[d.id]||"",dateLabel:long(d.date).toUpperCase(),kicker:(d.parts.join(" + ")+" DAY").toUpperCase(),
+  const pairs=[["Workout",d.parts.join(" + ")],["Time",d.mins?d.mins+" min":"–"],["Volume",fmt(d.vol)+" kg"],["Sets",String(d.sets)]].concat(d.prs.length?[["PRs",String(d.prs.length)]]:[]).concat([["Streak",pl(d.streak||0,"week")]]);
+  return{pairs,photo:PH[d.id]||"",dateLabel:long(d.date).toUpperCase(),kicker:(d.parts.join(" + ")+" DAY").toUpperCase(),
     stats:[["LIFTED",fmt(d.vol),"kg"],["SETS",String(d.sets),""],["TIME",d.mins?String(d.mins):"–",d.mins?"min":""],["PRs",String(d.prs.length),"",d.prs.length>0]],
     ym:monthOf(d.date),cal:d.cal||[],runDays:runDaysIn(monthOf(d.date)),mark:[+d.date.slice(8)],streak:d.streak,monthDays:d.monthDays,
     rows:(d.trophies||[]).map(t=>({name:t.name,right:"",badge:"TROPHY"})).concat((d.ex||[]).slice().sort((a,b)=>prN.has(b.name)-prN.has(a.name)).slice(0,4).map(r=>({name:r.name,right:(r.w?kg(r.w)+" kg":"BW")+" × "+r.r,badge:prN.has(r.name)?"PR":""})))};
+}
+/* Strava-style story: big white stats stacked in the centre, on a transparent background
+   (to place over any photo in Instagram) or straight on your post-workout photo. */
+async function drawSticker(sp,onPhoto,solid){
+  try{if(document.fonts)await Promise.all([document.fonts.load("800 60px Inter"),document.fonts.load("600 30px Inter")])}catch(e){}
+  const pairs=sp.pairs||[],W=1080,H=onPhoto||solid?1920:Math.round(260+pairs.length*200),cv=document.createElement("canvas");cv.width=W;cv.height=H;const c=cv.getContext("2d");
+  let top=110;
+  if(onPhoto){const im=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=sp.photo});
+    if(im){const k=Math.max(W/im.width,H/im.height),dw=im.width*k,dh=im.height*k;c.drawImage(im,(W-dw)/2,(H-dh)/2,dw,dh)}else{c.fillStyle="#111";c.fillRect(0,0,W,H)}
+    const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,"rgba(0,0,0,.25)");g.addColorStop(.5,"rgba(0,0,0,.45)");g.addColorStop(1,"rgba(0,0,0,.35)");c.fillStyle=g;c.fillRect(0,0,W,H);
+    top=(H-(150+pairs.length*200))/2;}
+  else if(solid){const P=STORY[curTheme()],g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,P.bg[0]);g.addColorStop(1,P.bg[1]);c.fillStyle=g;c.fillRect(0,0,W,H);
+    if(curTheme()==="chalk"){c.fillStyle="#0B0B0B";c.fillRect(0,0,W,H)}top=(H-(150+pairs.length*200))/2;}
+  c.textAlign="center";c.textBaseline="alphabetic";c.fillStyle="#fff";
+  c.shadowColor="rgba(0,0,0,.45)";c.shadowBlur=onPhoto?0:14;c.shadowOffsetY=onPhoto?0:2;
+  // brand: dumbbell + DAANAV
+  c.font="900 76px Inter,Barlow,sans-serif";const bw=c.measureText("DAANAV").width,bx=W/2-(bw+86)/2;
+  c.strokeStyle="#fff";c.lineWidth=9;c.lineCap="round";c.beginPath();
+  [[16,-46,16,-6],[48,-46,48,-6],[4,-36,4,-16],[60,-36,60,-16],[16,-26,48,-26]].forEach(q=>{c.moveTo(bx+q[0],top+q[1]);c.lineTo(bx+q[2],top+q[3])});c.stroke();
+  c.textAlign="left";c.fillText("DAANAV",bx+86,top);c.textAlign="center";
+  let y=top+130;
+  for(const [l,v] of pairs){c.font="700 40px Inter,Barlow,sans-serif";c.fillStyle="rgba(255,255,255,.92)";c.fillText(l,W/2,y);
+    c.fillStyle="#fff";fitFont(c,v,"800 {s}px Inter,Barlow,sans-serif",84,W-120);c.fillText(v,W/2,y+86);y+=200}
+  if(onPhoto||solid){c.font="600 32px Inter,Barlow,sans-serif";c.fillStyle="rgba(255,255,255,.85)";c.fillText(APP_URL,W/2,H-260)}
+  return new Promise(r=>cv.toBlob(r,"image/png"));
 }
 async function drawStory(sp){
   const t=curTheme(),P=STORY[t],W=1080,H=1920,BODY="{s}px Inter,Barlow,sans-serif";
@@ -1400,31 +1427,64 @@ function recapSpec(per){
   if(per==="week"){const d=parse(key);for(let i=0;i<7;i++){const k=dkey(d);if(k.slice(0,7)===ym)mk.push(+k.slice(8));d.setDate(d.getDate()+1)}}
   const wkLabel=per==="week"?"WEEK OF "+short(key).toUpperCase():monthName(ym).toUpperCase();
   const H={red:per==="week"?["MY WEEK","IN IRON."]:["MY MONTH","IN IRON."],iron:per==="week"?["WEEKLY","GRIND."]:["MONTHLY","GRIND."],chalk:per==="week"?["WEEK","RECAP."]:["MONTH","RECAP."]}[curTheme()];
-  return{dateLabel:wkLabel,kicker:(per==="week"?"THIS WEEK":"THIS MONTH")+" · "+pl(ws.length,"WORKOUT").toUpperCase(),h:H,
+  return{pairs:[[per==="week"?"This week":"This month",pl(ws.length,"workout")],["Days trained",String(days.size)],["Volume",fmt(vol)+" kg"],["PRs",String(prs)],["Streak",pl(weekStreak(),"week")]],
+    dateLabel:wkLabel,kicker:(per==="week"?"THIS WEEK":"THIS MONTH")+" · "+pl(ws.length,"WORKOUT").toUpperCase(),h:H,
     stats:[["WORKOUTS",String(ws.length),""],["DAYS",String(days.size),""],["PRs",String(prs),"",prs>0],["VOLUME",vol>=1e5?(vol/1000).toFixed(0)+"k":fmt(vol),"kg"]],
     ym,cal:[...trainedDays()].filter(k=>k.slice(0,7)===ym).map(k=>+k.slice(8)),runDays:runDaysIn(ym),mark:mk,streak:weekStreak(),monthDays:monthDays(ym),rows,count:ws.length};
 }
 let shareSpec=null;
-async function openShare(spec){
-  shareSpec=spec||workoutSpec(celeData);
-  const ov=document.getElementById("share");
-  ov.innerHTML='<div class="sh-card"><p class="sh-load">Making your story…</p></div>';ov.hidden=false;navPush({ov:"share"});
-  shareBlob=null;try{shareBlob=await drawStory(shareSpec)}catch(e){}
-  if(!shareBlob){ov.innerHTML='<div class="sh-card"><p>Couldn’t make the image on this device.</p><button class="btn wide" data-sh="close">Close</button></div>';return}
-  if(shareUrl)URL.revokeObjectURL(shareUrl);shareUrl=URL.createObjectURL(shareBlob);
-  const f=new File([shareBlob],"daanav-workout.png",{type:"image/png"});
-  const can=!!(navigator.canShare&&navigator.canShare({files:[f]}));
-  ov.innerHTML='<div class="sh-card"><img class="sh-img" src="'+shareUrl+'" alt="Your workout story image"><p class="sh-tip">'+(can?'Tap <b>Share</b>, then pick <b>Instagram</b> → Stories, or <b>WhatsApp</b> → My status.':'Save the image, then add it to your Instagram or WhatsApp story.')+'</p>'+
+/* Share sheet: a Strava-style row of story designs to pick from. */
+let shareStyle="sticker",shareBlobs={},shareUrls={},shareGen=0;
+const TPLS=[["sticker","Sticker"],["photo","On your photo"],["row","Stats bar"],["solid","Minimal"],["card","Bold card"]];
+function drawTpl(k,sp){return k==="card"?drawStory(sp):k==="row"?drawRow(sp):drawSticker(sp,k==="photo",k==="solid")}
+async function openShare(spec,keep){
+  if(!keep){shareSpec=spec||workoutSpec(celeData);shareStyle=shareSpec.photo?"photo":"sticker"}
+  const ov=document.getElementById("share"),gen=++shareGen;
+  if(!keep){ov.hidden=false;navPush({ov:"share"})}
+  Object.values(shareUrls).forEach(u=>URL.revokeObjectURL(u));shareBlobs={};shareUrls={};
+  const list=TPLS.filter(([k])=>k!=="photo"||shareSpec.photo);
+  const f0=new File([new Blob()],"x.png",{type:"image/png"}),can=!!(navigator.canShare&&navigator.canShare({files:[f0]}));
+  ov.innerHTML='<div class="sh-card sh-wide"><div class="sh-top"><b>Share to your story</b><button class="dr-x" data-sh="close" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'+
+    '<div class="tpls" role="listbox" aria-label="Story designs">'+list.map(([k,l])=>'<button class="tpl'+(k===shareStyle?" on":"")+'" role="option" aria-selected="'+(k===shareStyle)+'" data-tpl="'+k+'"><span class="tpl-i'+(k==="sticker"||k==="row"?" checker":"")+'" id="tpl-'+k+'"><span class="sk" style="width:100%;height:100%;margin:0"></span></span><small>'+l+'</small></button>').join("")+
+    '<label class="tpl tpl-add"><input type="file" accept="image/*,.heic,.heif" id="shPhotoIn"><span class="tpl-i"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg><em>'+(shareSpec.photo?"Use another photo":"Add a photo")+'</em></span><small>Your photo</small></label></div>'+
+    '<p class="sh-tip" id="shTip"></p>'+
     (can?'<button class="btn wide sharebtn" data-sh="go">'+SHARE_ICON+'Share</button>':'')+
-    '<a class="btn wide '+(can?'ghostc':'sharebtn')+'" data-sh="save" href="'+shareUrl+'" download="daanav-workout.png">Save image</a>'+
-    '<button class="link" data-sh="close">Close</button></div>';
+    '<a class="btn wide '+(can?'ghostc':'sharebtn')+'" data-sh="save" id="shSave" download="daanav-story.png">Save image</a></div>';
+  setShareTip();
+  for(const [k] of list){drawTpl(k,shareSpec).then(bl=>{if(gen!==shareGen||!bl)return;shareBlobs[k]=bl;shareUrls[k]=URL.createObjectURL(bl);
+    const el=document.getElementById("tpl-"+k);if(el)el.innerHTML='<img src="'+shareUrls[k]+'" alt="">';if(k===shareStyle)selectTpl(k)}).catch(()=>{})}
+}
+function setShareTip(){const t=document.getElementById("shTip");if(!t)return;
+  t.innerHTML=shareStyle==="sticker"||shareStyle==="row"?'Transparent: in Instagram, pick your own photo first, then add this on top with the photo sticker.':'Tap <b>Share</b>, then choose <b>Instagram</b> → Stories or <b>WhatsApp</b> → Status.'}
+function selectTpl(k){shareStyle=k;shareBlob=shareBlobs[k]||null;
+  document.querySelectorAll("#share .tpl[data-tpl]").forEach(b=>{const on=b.dataset.tpl===k;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});
+  const sv=document.getElementById("shSave");if(sv){if(shareUrls[k])sv.href=shareUrls[k];else sv.removeAttribute("href")}setShareTip();
+  const el=document.querySelector('#share .tpl[data-tpl="'+k+'"]');if(el)el.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"})}
+document.getElementById("share").addEventListener("change",async e=>{
+  if(e.target.id!=="shPhotoIn")return;const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
+  try{const d=await photoToStory(f);shareSpec=Object.assign({},shareSpec,{photo:d});shareStyle="photo";openShare(null,true)}catch(x){toast("Couldn’t open that photo. Try a JPG, PNG or HEIC photo.",null)}
+});
+/* Strava-style stats bar: three stats in a row, transparent. */
+async function drawRow(sp){
+  try{if(document.fonts)await document.fonts.load("800 60px Inter")}catch(e){}
+  const pairs=(sp.pairs||[]).filter(p=>!/streak|workout$/i.test(p[0])).slice(0,3),W=1080,H=420,cv=document.createElement("canvas");cv.width=W;cv.height=H;const c=cv.getContext("2d");
+  c.fillStyle="#fff";c.textAlign="center";c.shadowColor="rgba(0,0,0,.45)";c.shadowBlur=14;c.shadowOffsetY=2;
+  c.font="900 54px Inter,Barlow,sans-serif";const bw=c.measureText("DAANAV").width,bx=W/2-(bw+64)/2;
+  c.strokeStyle="#fff";c.lineWidth=7;c.lineCap="round";c.beginPath();[[12,-36,12,-4],[38,-36,38,-4],[3,-28,3,-12],[47,-28,47,-12],[12,-20,38,-20]].forEach(q=>{c.moveTo(bx+q[0],90+q[1]);c.lineTo(bx+q[2],90+q[3])});c.stroke();
+  c.textAlign="left";c.fillText("DAANAV",bx+64,90);c.textAlign="center";
+  const cw=W/Math.max(1,pairs.length);
+  pairs.forEach(([l,v],i)=>{const x=cw*i+cw/2;c.font="700 34px Inter,Barlow,sans-serif";c.fillStyle="rgba(255,255,255,.92)";c.fillText(l,x,230);
+    c.fillStyle="#fff";fitFont(c,v,"800 {s}px Inter,Barlow,sans-serif",72,cw-40);c.fillText(v,x,310)});
+  return new Promise(r=>cv.toBlob(r,"image/png"));
 }
 document.getElementById("share").addEventListener("click",e=>{
-  const ov=e.currentTarget,b=e.target.closest("[data-sh]");
+  const ov=e.currentTarget,tp=e.target.closest("[data-tpl]");if(tp){selectTpl(tp.dataset.tpl);return}
+  const b=e.target.closest("[data-sh]");
   if(!b){if(e.target===ov){ov.hidden=true;navPopIf("ov","share")}return}
   if(b.dataset.sh==="close"){ov.hidden=true;navPopIf("ov","share");return}
-  if(b.dataset.sh==="go"&&shareBlob){
-    const f=new File([shareBlob],"daanav-workout.png",{type:"image/png"});
+  if(b.dataset.sh==="save"&&!shareBlob){e.preventDefault();return}
+  if(b.dataset.sh==="go"){if(!shareBlob){toast("Still making that design…",null);return}
+    const f=new File([shareBlob],"daanav-story.png",{type:"image/png"});
     navigator.share({files:[f],title:"My Daanav progress"}).then(()=>{ov.hidden=true;navPopIf("ov","share")}).catch(()=>{});
   }
 });

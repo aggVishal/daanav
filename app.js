@@ -1642,6 +1642,7 @@ app.addEventListener("click",e=>{
 app.addEventListener("input",e=>{const k=e.target.dataset&&e.target.dataset.draft;if(k)draft[k]=e.target.value;
   const r=e.target.dataset&&e.target.dataset.run;if(r&&runForm){runForm[r]=e.target.value;if(runForm.msg){runForm.msg="";const mm=app.querySelector(".runcard .msg");if(mm)mm.textContent=""}const lv=document.getElementById("runLive");if(lv)lv.innerHTML=runLive()}});
 app.addEventListener("change",async e=>{
+  if(e.target.id==="admTheme"){const v=e.target.value;document.querySelectorAll(".themeprev .tp").forEach(x=>x.classList.toggle("on",x.dataset.tpv===v));return}
   if(e.target.id==="photoIn"){const f=e.target.files&&e.target.files[0];e.target.value="";if(f)setPhoto(f);return}
   if(e.target.id==="exSel"){progEx=e.target.value;render();return}
 

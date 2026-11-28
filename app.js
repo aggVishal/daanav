@@ -384,8 +384,8 @@ function prsIn(key){
 const SHOE_PATHS=["M7.4 3.6c1 1.6 3 2.2 4.8 1.5l1.5-.6 6.2 9.4c.8 1.3.5 3-.8 3.9l-.6.4c-1.3.9-3 .8-4.2-.2L4.6 10.9c-1.1-1-1.2-2.6-.3-3.8z", "M3.6 12.6l9.6 8.1c1.5 1.3 3.7 1.5 5.4.5l.9-.5", "M15.1 7.2l-1.9 1M16.5 9.3l-1.9 1M17.9 11.4l-1.9 1"];
 const ACT_ICON={run:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.4 3.6c1 1.6 3 2.2 4.8 1.5l1.5-.6 6.2 9.4c.8 1.3.5 3-.8 3.9l-.6.4c-1.3.9-3 .8-4.2-.2L4.6 10.9c-1.1-1-1.2-2.6-.3-3.8z"/><path d="M3.6 12.6l9.6 8.1c1.5 1.3 3.7 1.5 5.4.5l.9-.5"/><path d="M15.1 7.2l-1.9 1M16.5 9.3l-1.9 1M17.9 11.4l-1.9 1"/></svg>',gym:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>'};
 const actOf=w=>(w&&w.type)||"gym";
-const actIcon=t=>ACT_ICON[t]||ACT_ICON.gym;
-const dayAct=k=>{const ws=S.workouts.filter(x=>x.date===k);return ws.some(x=>!isRun(x))?"gym":ws.length?"run":"gym"};
+const actIcon=t=>t==="both"?ACT_ICON.gym+'<span class="shoe-badge" aria-hidden="true">'+ACT_ICON.run+'</span>':(ACT_ICON[t]||ACT_ICON.gym);
+const dayAct=k=>{const ws=S.workouts.filter(x=>x.date===k),g=ws.some(x=>!isRun(x)),r=ws.some(isRun);return g&&r?"both":r?"run":"gym"};
 const trainedDays=()=>new Set(S.workouts.map(w=>w.date));
 function weekStreak(){
   const wk=new Set(S.workouts.map(w=>weekOf(w.date))),d=parse(weekOf(dkey(new Date())));
@@ -1176,7 +1176,7 @@ function showCele(){
     const c=["#0B0B0B","#FFFFFF","#0B0B0B","#55534C"];
     for(let i=0;i<30;i++)fx+='<span class="conf" style="left:'+((i*41)%100)+'%;background:'+c[i%4]+';animation-delay:'+(.5+((i*29)%80)/100)+'s;border-radius:'+(i%3?"2px":"50%")+'"></span>';
   }
-  const dots='<div class="dots">'+["M","T","W","T","F","S","S"].map((l,i)=>'<i class="'+(d.days[i]?"on":"")+'" style="animation-delay:'+(1.5+i*.08)+'s">'+(d.days[i]?actIcon("gym"):l)+'</i>').join("")+'</div>';
+  const dots='<div class="dots">'+["M","T","W","T","F","S","S"].map((l,i)=>'<i class="'+(d.days[i]?"on":"")+'" style="animation-delay:'+(1.5+i*.08)+'s">'+(d.days[i]?actIcon(dayAct((()=>{const d0=parse(weekOf(d.date));d0.setDate(d0.getDate()+i);return dkey(d0)})())):l)+'</i>').join("")+'</div>';
   el.innerHTML='<div class="fx" aria-hidden="true">'+fx+'</div><div class="wrap"><div class="hero" aria-hidden="true">'+hero+'</div>'+
     '<div class="kick">'+esc(H.kick)+'</div><h2 id="celeTitle">'+H.h+'</h2><p class="say up1 d1">'+esc(msg)+'</p>'+
     '<div class="stats"><div class="stat up1 d2"><span>Total lifted</span><b><span data-to="'+d.vol+'">0</span><small> kg</small></b></div>'+
@@ -1288,18 +1288,19 @@ function shareDataFor(w){
     ex:w.ex.map(e=>{const t=e.sets.reduce((m,s)=>s.w>m.w||(s.w===m.w&&s.r>m.r)?s:m,e.sets[0]);return{name:e.name,w:t.w,r:t.r,n:e.sets.length}})};
 }
 async function shareWorkout(wid){const w=S.workouts.find(x=>x.id===wid);if(!w)return;if(w.photo&&!PH[w.id]){const d=await idbGet(phKey(w.id));if(d)PH[w.id]=d}openShare(isRun(w)?runSpec(w):workoutSpec(shareDataFor(w)))}
+function bothDaysIn(ym){const out=[];for(let i=1;i<=31;i++){const k=ym+"-"+pad(i);if(dayAct(k)==="both"&&S.workouts.some(x=>x.date===k))out.push(i)}return out}
 function runDaysIn(ym){const out=[];for(let i=1;i<=31;i++){const k=ym+"-"+pad(i);if(S.workouts.some(x=>x.date===k)&&dayAct(k)==="run")out.push(i)}return out}
 function runSpec(w){const d=shareDataFor(w),k=w.run.km,m=w.run.mins,tod=timeOfDay(w);
   return{pairs:[["Distance",kmStr(k)+" km"],["Pace",paceStr(m,k)+" /km"],["Time",(m>=60?Math.floor(m/60)+"h "+(m%60)+"m":m+"m")],["Speed",(Math.round(k/(m/60)*10)/10)+" km/h"],["Streak",pl(d.streak||0,"week")]],
     photo:PH[w.id]||"",dateLabel:long(w.date).toUpperCase(),kicker:((tod?tod+" ":"")+"RUN").toUpperCase(),h:{red:["RAN IT.","OWNED IT."],iron:["MILES","EARNED."],chalk:["RUN","DONE."]}[curTheme()],
     stats:[["DISTANCE",kmStr(k),"km",true],["TIME",String(m),"min"],["PACE",paceStr(m,k),"/km"],["SPEED",String(Math.round(k/(m/60)*10)/10),"km/h"]],
-    ym:monthOf(w.date),cal:d.cal,runDays:runDaysIn(monthOf(w.date)),mark:[+w.date.slice(8)],streak:d.streak,monthDays:d.monthDays,rows:d.trophies.map(t=>({name:t.name,right:"",badge:"TROPHY"}))}}
+    ym:monthOf(w.date),cal:d.cal,runDays:runDaysIn(monthOf(w.date)),bothDays:bothDaysIn(monthOf(w.date)),mark:[+w.date.slice(8)],streak:d.streak,monthDays:d.monthDays,rows:d.trophies.map(t=>({name:t.name,right:"",badge:"TROPHY"}))}}
 function workoutSpec(d){
   const prN=new Set(d.prs.map(p=>p.name));
   const pairs=[["Workout",d.parts.join(" + ")],["Time",d.mins?d.mins+" min":"–"],["Volume",fmt(d.vol)+" kg"],["Sets",String(d.sets)]].concat(d.prs.length?[["PRs",String(d.prs.length)]]:[]).concat([["Streak",pl(d.streak||0,"week")]]);
   return{pairs,photo:PH[d.id]||"",dateLabel:long(d.date).toUpperCase(),kicker:(d.parts.join(" + ")+" DAY").toUpperCase(),
     stats:[["LIFTED",fmt(d.vol),"kg"],["SETS",String(d.sets),""],["TIME",d.mins?String(d.mins):"–",d.mins?"min":""],["PRs",String(d.prs.length),"",d.prs.length>0]],
-    ym:monthOf(d.date),cal:d.cal||[],runDays:runDaysIn(monthOf(d.date)),mark:[+d.date.slice(8)],streak:d.streak,monthDays:d.monthDays,
+    ym:monthOf(d.date),cal:d.cal||[],runDays:runDaysIn(monthOf(d.date)),bothDays:bothDaysIn(monthOf(d.date)),mark:[+d.date.slice(8)],streak:d.streak,monthDays:d.monthDays,
     rows:(d.trophies||[]).map(t=>({name:t.name,right:"",badge:"TROPHY"})).concat((d.ex||[]).slice().sort((a,b)=>prN.has(b.name)-prN.has(a.name)).slice(0,4).map(r=>({name:r.name,right:(r.w?kg(r.w)+" kg":"BW")+" × "+r.r,badge:prN.has(r.name)?"PR":""})))};
 }
 /* Strava-style story: big white stats stacked in the centre, on a transparent background
@@ -1388,7 +1389,9 @@ async function drawStory(sp){
     if(on.has(dd)){c.fillStyle=t==="chalk"?"#0B0B0B":P.acc;rrect(c,cx,cyy,cs,cs,12);c.fill();
       c.strokeStyle=t==="chalk"?"#D4FF3A":P.accInk;c.lineWidth=4;c.lineCap="round";c.lineJoin="round";
       if((sp.runDays||[]).includes(dd)){c.save();c.translate(cx+5,cyy+5);c.scale(34/24,34/24);c.lineWidth=1.9;SHOE_PATHS.forEach(d=>c.stroke(new Path2D(d)));c.restore()}
-      else{c.beginPath();[[13,14,13,30],[31,14,31,30],[8,18,8,26],[36,18,36,26],[13,22,31,22]].forEach(q=>{c.moveTo(cx+q[0],cyy+q[1]);c.lineTo(cx+q[2],cyy+q[3])});c.stroke()}}
+      else{c.beginPath();[[13,14,13,30],[31,14,31,30],[8,18,8,26],[36,18,36,26],[13,22,31,22]].forEach(q=>{c.moveTo(cx+q[0],cyy+q[1]);c.lineTo(cx+q[2],cyy+q[3])});c.stroke();
+        if((sp.bothDays||[]).includes(dd)){const bx=cx+cs-4,by=cyy+4;c.fillStyle=t==="chalk"?"#D4FF3A":"#fff";c.beginPath();c.arc(bx,by,13,0,Math.PI*2);c.fill();
+          c.save();c.translate(bx-9,by-9);c.scale(18/24,18/24);c.strokeStyle=t==="chalk"?"#0B0B0B":P.acc;c.lineWidth=2.4;SHOE_PATHS.forEach(d=>c.stroke(new Path2D(d)));c.restore()}}}
     else{c.strokeStyle=P.line;c.lineWidth=2;rrect(c,cx+1,cyy+1,cs-2,cs-2,12);c.stroke();c.fillStyle=P.mute;c.font="600 "+BODY.replace("{s}",20);c.fillText(String(dd),cx+cs/2,cyy+29)}
     if(mk.has(dd)){c.strokeStyle=P.hot;c.lineWidth=4;rrect(c,cx-5,cyy-5,cs+10,cs+10,15);c.stroke()}}
   c.textAlign="left";
@@ -1431,7 +1434,7 @@ function recapSpec(per){
   return{pairs:[[per==="week"?"This week":"This month",pl(ws.length,"workout")],["Days trained",String(days.size)],["Volume",fmt(vol)+" kg"],["PRs",String(prs)],["Streak",pl(weekStreak(),"week")]],
     dateLabel:wkLabel,kicker:(per==="week"?"THIS WEEK":"THIS MONTH")+" · "+pl(ws.length,"WORKOUT").toUpperCase(),h:H,
     stats:[["WORKOUTS",String(ws.length),""],["DAYS",String(days.size),""],["PRs",String(prs),"",prs>0],["VOLUME",vol>=1e5?(vol/1000).toFixed(0)+"k":fmt(vol),"kg"]],
-    ym,cal:[...trainedDays()].filter(k=>k.slice(0,7)===ym).map(k=>+k.slice(8)),runDays:runDaysIn(ym),mark:mk,streak:weekStreak(),monthDays:monthDays(ym),rows,count:ws.length};
+    ym,cal:[...trainedDays()].filter(k=>k.slice(0,7)===ym).map(k=>+k.slice(8)),runDays:runDaysIn(ym),bothDays:bothDaysIn(ym),mark:mk,streak:weekStreak(),monthDays:monthDays(ym),rows,count:ws.length};
 }
 let shareSpec=null;
 /* Share sheet: a Strava-style row of story designs to pick from. */

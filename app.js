@@ -212,7 +212,9 @@ function saveRun(){
   const won=R.edit?[]:newTrophies(troBefore,trophyState().earned);
   runForm=null;logDate=null;openId=id;goRootHome();window.scrollTo(0,0);
   toast((R.edit?"Run updated: ":"Run saved: ")+kmStr(k)+" km in "+m+" min · "+paceStr(m,k)+" /km",null);
-  if(won.length)setTimeout(()=>toast("Trophy unlocked: "+won.map(t=>t.name).join(", "),null),2600);
+  const newPrs=R.edit?[]:runPrEvents().filter(x=>x.wid===id);
+  if(newPrs.length)setTimeout(()=>toast("New PR: "+newPrs.map(x=>x.name+" "+x.disp).join(" · "),null),2600);
+  if(won.length)setTimeout(()=>toast("Trophy unlocked: "+won.map(t=>t.name).join(", "),null),newPrs.length?5200:2600);
 }
 function viewWorkout(){
   if(runForm&&!S.active)return viewRunForm();
@@ -354,8 +356,19 @@ function periodKeys(n){
 const keyOf=w=>period==="week"?weekOf(w.date):monthOf(w.date);
 const plabel=(k,i,ks)=>period==="week"?(i===0||monthOf(k)!==monthOf(ks[i-1])?short(k):String(parse(k).getDate())):parse(k+"-01").toLocaleDateString(undefined,{month:"short"});
 /* Every PR you've ever set: a heavier top set than all earlier sessions of that exercise. */
+/* Running PRs: longest run, fastest pace (1 km+), fastest 5K and 10K (from runs at least that long). */
+const mmss=min=>{const t=Math.round(min*60),h=Math.floor(t/3600),m=Math.floor(t%3600/60),sec=t%60;return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(sec).padStart(2,"0")};
+function runPrEvents(){const out=[],b={};
+  for(const w of sorted()){if(!isRun(w))continue;const k=w.run.km,m=w.run.mins,p=m/k;
+    const chk=(key,label,val,better,disp,gain)=>{if(val==null)return;if(b[key]!=null&&better(val,b[key]))out.push({run:1,name:label,date:w.date,wid:w.id,disp:disp(val),prevDisp:"was "+disp(b[key]),gain:gain(val,b[key])});if(b[key]==null||better(val,b[key]))b[key]=val};
+    chk("long","Longest run",k,(a,c)=>a>c,v=>kmStr(v)+" km",(a,c)=>"+"+kmStr(a-c)+" km");
+    chk("pace","Fastest pace",k>=1?p:null,(a,c)=>a<c,v=>paceStr(v,1)+" /km",(a,c)=>"−"+mmss(c-a)+" /km");
+    chk("5k","Fastest 5K",k>=5?p*5:null,(a,c)=>a<c,v=>mmss(v),(a,c)=>"−"+mmss(c-a));
+    chk("10k","Fastest 10K",k>=10?p*10:null,(a,c)=>a<c,v=>mmss(v),(a,c)=>"−"+mmss(c-a));
+  }return out}
 function prEvents(){const best={},out=[];for(const w of sorted())for(const e of w.ex){const top=e.sets.reduce((m,s)=>s.w>m.w||(s.w===m.w&&s.r>m.r)?s:m,e.sets[0]||{w:0,r:0}),b=best[e.name]||0;
-  if(b>0&&top.w>b)out.push({name:e.name,part:e.part,w:top.w,r:top.r,prev:b,date:w.date,wid:w.id});if(top.w>b)best[e.name]=top.w}return out.reverse()}
+  if(b>0&&top.w>b)out.push({name:e.name,part:e.part,w:top.w,r:top.r,prev:b,date:w.date,wid:w.id,disp:kg(top.w)+" kg × "+top.r,prevDisp:"was "+kg(b)+" kg",gain:"+"+kg(Math.round((top.w-b)*100)/100)+" kg"});if(top.w>b)best[e.name]=top.w}
+  return out.concat(runPrEvents()).sort((a,c)=>c.date.localeCompare(a.date))}
 let prScope="period";
 function openPrs(){const box=document.getElementById("dpick");dp=null;box.hidden=false;navPush({ov:"dpick"});drawPrs()}
 function drawPrs(){
@@ -366,7 +379,7 @@ function drawPrs(){
   if(!list.length)h+='<p class="sub" style="text-align:center;margin:24px 0">'+(prScope==="all"?"No PRs yet. Beat your best weight on any exercise to set one.":"No PRs "+lbl.toLowerCase()+" yet. Go lift something heavier!")+'</p>';
   let last="";
   for(const x of list){const mo=monthName(x.date.slice(0,7));if(prScope==="all"&&mo!==last){last=mo;h+='<h4 class="ugrp">'+esc(mo)+'</h4>'}
-    h+='<button class="prs-row" data-prw="'+x.wid+'"><span class="prb">PR</span><span class="prs-n"><b>'+esc(x.name)+'</b><small>'+esc(relDay(x.date))+' · was '+kg(x.prev)+' kg</small></span><span class="prs-v"><b class="num">'+kg(x.w)+' kg × '+x.r+'</b><small class="up">+'+kg(Math.round((x.w-x.prev)*100)/100)+' kg</small></span></button>'}
+    h+='<button class="prs-row" data-prw="'+x.wid+'"><span class="prb">'+(x.run?'RUN':'PR')+'</span><span class="prs-n"><b>'+esc(x.name)+'</b><small>'+esc(relDay(x.date))+' · '+esc(x.prevDisp)+'</small></span><span class="prs-v"><b class="num">'+esc(x.disp)+'</b><small class="up">'+esc(x.gain)+'</small></span></button>'}
   box.innerHTML=h+'</div></div>';
 }
 document.getElementById("dpick").addEventListener("click",e=>{
@@ -374,6 +387,7 @@ document.getElementById("dpick").addEventListener("click",e=>{
   const r=e.target.closest("[data-prw]");if(r){e.stopImmediatePropagation();const wid=r.dataset.prw;navReplace({tab});closeDatePicker(true);openId=wid;go("home");setTimeout(()=>{const el=document.querySelector('[data-open="'+wid+'"]');if(el)el.scrollIntoView({block:"center"})},80)}
 },true);
 function prsIn(key){
+  return prEvents().filter(x=>keyOf({date:x.date})===key).length;
   const best={};let n=0;const hit=new Set();
   for(const w of sorted()){const inP=keyOf(w)===key;
     for(const e of w.ex)for(const s of e.sets){const b=best[e.name]||0;if(inP&&b>0&&s.w>b)hit.add(e.name);if(s.w>b)best[e.name]=s.w}}
@@ -415,7 +429,9 @@ function runningCard(cur){
   return '<section class="card"><h3>Running <small class="mute">· '+(period==="week"?"this week":"this month")+'</small></h3><div class="tiles">'+
     tile("Distance",kmStr(km),'<em>km</em>')+tile("Runs",inP.length)+tile("Time",mins,'<em>min</em>')+tile("Avg pace",paceStr(mins,km),'<em>min/km</em>')+'</div>'+
     '<div class="runbest"><span><small>Longest run</small><b class="num">'+kmStr(longest.run.km)+' km</b><small>'+short(longest.date)+'</small></span>'+
-    (fastest?'<span><small>Fastest pace</small><b class="num">'+paceStr(fastest.run.mins,fastest.run.km)+' /km</b><small>'+kmStr(fastest.run.km)+' km · '+short(fastest.date)+'</small></span>':'')+'</div></section>';
+    (fastest?'<span><small>Fastest pace</small><b class="num">'+paceStr(fastest.run.mins,fastest.run.km)+' /km</b><small>'+kmStr(fastest.run.km)+' km · '+short(fastest.date)+'</small></span>':'')+
+    [[5,"Fastest 5K"],[10,"Fastest 10K"]].map(([d,l])=>{const c=all.filter(w=>w.run.km>=d);if(!c.length)return"";const bw=c.reduce((m,w)=>w.run.mins/w.run.km<m.run.mins/m.run.km?w:m,c[0]);return '<span><small>'+l+'</small><b class="num">'+mmss(bw.run.mins/bw.run.km*d)+'</b><small>'+short(bw.date)+'</small></span>'}).join("")+
+    '</div><button class="link tro-more" data-act="showprs">Running PR history</button></section>';
 }
 function consistencyCard(){
   const cur=monthOf(dkey(new Date()));if(!calYm||calYm>cur)calYm=cur;
@@ -658,6 +674,7 @@ function viewHome(){
       '<span class="act-t">'+esc(title)+'</span>'+
       (isRun(w)?'<span class="act-s"><span><small>Distance</small><b class="num">'+kmStr(runKm(w))+' km</b></span><span><small>Time</small><b class="num">'+runMins(w)+' min</b></span><span><small>Pace</small><b class="num">'+paceStr(runMins(w),runKm(w))+' /km</b></span></span>':
       '<span class="act-s"><span><small>Time</small><b class="num">'+(mins?mins+' min':'–')+'</b></span><span><small>Sets</small><b class="num">'+allSets(w).length+'</b></span><span><small>Volume</small><b class="num">'+fmt(volOf(w))+' kg</b></span>'+(prs.length?'<span class="hot"><small>PRs</small><b class="num">'+prs.length+'</b></span>':'')+'</span>')+
+      (isRun(w)&&prs.length?'<span class="act-x">'+runPrEvents().filter(x=>x.wid===w.id).map(x=>'<span><i>'+esc(x.name)+' <em class="prb">PR</em></i><b class="num">'+esc(x.disp)+'</b></span>').join("")+'</span>':'')+
       '<span class="act-x">'+w.ex.slice(0,open?99:3).map(e=>{const t=e.sets.reduce((m,s)=>s.w>m.w||(s.w===m.w&&s.r>m.r)?s:m,e.sets[0]);
         return '<span><i>'+esc(e.name)+(prs.includes(e.name)?' <em class="prb">PR</em>':'')+'</i><b class="num">'+(open?e.sets.map(s=>wl(s.w)+"×"+s.r).join(" · "):pl(e.sets.length,"set")+' · best '+(t.w?wl(t.w):"BW")+'×'+t.r)+'</b></span>'}).join("")+
       (!open&&w.ex.length>3?'<span class="more">+'+(w.ex.length-3)+' more</span>':'')+'</span></button>';
@@ -672,7 +689,8 @@ function viewHome(){
   return h;
 }
 /* PRs per workout id (heavier top set than ever before for that exercise). */
-function prMap(){const best={},out={};for(const w of sorted())for(const e of w.ex){const top=Math.max(0,...e.sets.map(s=>+s.w||0)),b=best[e.name]||0;if(b>0&&top>b)(out[w.id]=out[w.id]||[]).push(e.name);if(top>b)best[e.name]=top}return out}
+function prMap(){const best={},out={};for(const w of sorted())for(const e of w.ex){const top=Math.max(0,...e.sets.map(s=>+s.w||0)),b=best[e.name]||0;if(b>0&&top>b)(out[w.id]=out[w.id]||[]).push(e.name);if(top>b)best[e.name]=top}
+  for(const x of runPrEvents())(out[x.wid]=out[x.wid]||[]).push(x.name);return out}
 
 /* ---------- Render & actions ---------- */
 /* ---------- Account ---------- */
@@ -1291,10 +1309,12 @@ async function shareWorkout(wid){const w=S.workouts.find(x=>x.id===wid);if(!w)re
 function bothDaysIn(ym){const out=[];for(let i=1;i<=31;i++){const k=ym+"-"+pad(i);if(dayAct(k)==="both"&&S.workouts.some(x=>x.date===k))out.push(i)}return out}
 function runDaysIn(ym){const out=[];for(let i=1;i<=31;i++){const k=ym+"-"+pad(i);if(S.workouts.some(x=>x.date===k)&&dayAct(k)==="run")out.push(i)}return out}
 function runSpec(w){const d=shareDataFor(w),k=w.run.km,m=w.run.mins,tod=timeOfDay(w);
-  return{pairs:[["Distance",kmStr(k)+" km"],["Pace",paceStr(m,k)+" /km"],["Time",(m>=60?Math.floor(m/60)+"h "+(m%60)+"m":m+"m")],["Speed",(Math.round(k/(m/60)*10)/10)+" km/h"],["Streak",pl(d.streak||0,"week")]],
+  const rp=runPrEvents().filter(x=>x.wid===w.id);
+  return{pairs:[["Distance",kmStr(k)+" km"],["Pace",paceStr(m,k)+" /km"]].concat(rp.length?[["PRs",rp.map(x=>x.name.replace("Fastest ","").replace("Longest run","Longest")).join(" · ")]]:[]).concat([["Time",(m>=60?Math.floor(m/60)+"h "+(m%60)+"m":m+"m")],["Speed",(Math.round(k/(m/60)*10)/10)+" km/h"],["Streak",pl(d.streak||0,"week")]]),
     photo:PH[w.id]||"",dateLabel:long(w.date).toUpperCase(),kicker:((tod?tod+" ":"")+"RUN").toUpperCase(),h:{red:["RAN IT.","OWNED IT."],iron:["MILES","EARNED."],chalk:["RUN","DONE."]}[curTheme()],
     stats:[["DISTANCE",kmStr(k),"km",true],["TIME",String(m),"min"],["PACE",paceStr(m,k),"/km"],["SPEED",String(Math.round(k/(m/60)*10)/10),"km/h"]],
-    ym:monthOf(w.date),cal:d.cal,runDays:runDaysIn(monthOf(w.date)),bothDays:bothDaysIn(monthOf(w.date)),mark:[+w.date.slice(8)],streak:d.streak,monthDays:d.monthDays,rows:d.trophies.map(t=>({name:t.name,right:"",badge:"TROPHY"}))}}
+    ym:monthOf(w.date),cal:d.cal,runDays:runDaysIn(monthOf(w.date)),bothDays:bothDaysIn(monthOf(w.date)),mark:[+w.date.slice(8)],streak:d.streak,monthDays:d.monthDays,
+    rows:runPrEvents().filter(x=>x.wid===w.id).map(x=>({name:x.name,right:x.disp,badge:"PR"})).concat(d.trophies.map(t=>({name:t.name,right:"",badge:"TROPHY"})))}}
 function workoutSpec(d){
   const prN=new Set(d.prs.map(p=>p.name));
   const pairs=[["Workout",d.parts.join(" + ")],["Time",d.mins?d.mins+" min":"–"],["Volume",fmt(d.vol)+" kg"],["Sets",String(d.sets)]].concat(d.prs.length?[["PRs",String(d.prs.length)]]:[]).concat([["Streak",pl(d.streak||0,"week")]]);

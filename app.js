@@ -381,8 +381,8 @@ function prsIn(key){
 }
 /* ---------- Consistency: calendar + week streak ---------- */
 /* Activity icons. Every workout is "gym" today; yoga, running etc. can add their own icon here. */
-const SHOE_PATHS=["M3 17.5c0-1.9 1-3 3-3.4l3-.6 2.2-4.1 3.1 1.6-1 2 2 1 1.1-1.7c1.9.8 3 2 3.5 3.5 1 .3 1.6.9 1.6 1.7v.5H3z", "M3 18.5v1.5h18.5v-1.5", "M8.5 14l1 1.6M11 13.4l1 1.5"];
-const ACT_ICON={run:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17.5c0-1.9 1-3 3-3.4l3-.6 2.2-4.1 3.1 1.6-1 2 2 1 1.1-1.7c1.9.8 3 2 3.5 3.5 1 .3 1.6.9 1.6 1.7v.5H3z"/><path d="M3 18.5v1.5h18.5v-1.5"/><path d="M8.5 14l1 1.6M11 13.4l1 1.5"/></svg>',gym:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>'};
+const SHOE_PATHS=["M7.4 3.6c1 1.6 3 2.2 4.8 1.5l1.5-.6 6.2 9.4c.8 1.3.5 3-.8 3.9l-.6.4c-1.3.9-3 .8-4.2-.2L4.6 10.9c-1.1-1-1.2-2.6-.3-3.8z", "M3.6 12.6l9.6 8.1c1.5 1.3 3.7 1.5 5.4.5l.9-.5", "M15.1 7.2l-1.9 1M16.5 9.3l-1.9 1M17.9 11.4l-1.9 1"];
+const ACT_ICON={run:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.4 3.6c1 1.6 3 2.2 4.8 1.5l1.5-.6 6.2 9.4c.8 1.3.5 3-.8 3.9l-.6.4c-1.3.9-3 .8-4.2-.2L4.6 10.9c-1.1-1-1.2-2.6-.3-3.8z"/><path d="M3.6 12.6l9.6 8.1c1.5 1.3 3.7 1.5 5.4.5l.9-.5"/><path d="M15.1 7.2l-1.9 1M16.5 9.3l-1.9 1M17.9 11.4l-1.9 1"/></svg>',gym:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>'};
 const actOf=w=>(w&&w.type)||"gym";
 const actIcon=t=>ACT_ICON[t]||ACT_ICON.gym;
 const dayAct=k=>{const ws=S.workouts.filter(x=>x.date===k);return ws.some(x=>!isRun(x))?"gym":ws.length?"run":"gym"};
@@ -520,7 +520,7 @@ const ro=new ResizeObserver(drawChart);
 /* ---------- History ---------- */
 /* ---------- Trophies: "you vs you" achievements, earned from your own history ---------- */
 const TI={ // trophy glyphs (stroke icons)
-  run:'<path d="M3 17.5c0-1.9 1-3 3-3.4l3-.6 2.2-4.1 3.1 1.6-1 2 2 1 1.1-1.7c1.9.8 3 2 3.5 3.5 1 .3 1.6.9 1.6 1.7v.5H3z"/><path d="M3 18.5v1.5h18.5v-1.5"/><path d="M8.5 14l1 1.6M11 13.4l1 1.5"/>',
+  run:'<path d="M7.4 3.6c1 1.6 3 2.2 4.8 1.5l1.5-.6 6.2 9.4c.8 1.3.5 3-.8 3.9l-.6.4c-1.3.9-3 .8-4.2-.2L4.6 10.9c-1.1-1-1.2-2.6-.3-3.8z"/><path d="M3.6 12.6l9.6 8.1c1.5 1.3 3.7 1.5 5.4.5l.9-.5"/><path d="M15.1 7.2l-1.9 1M16.5 9.3l-1.9 1M17.9 11.4l-1.9 1"/>',
   flame:'<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 1.5 1 3 2.5 3 5"/>',
   crown:'<path d="M4 18h16M5 18 3.5 8l5 4L12 5l3.5 7 5-4L19 18"/>',
   bolt:'<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>',
@@ -1387,7 +1387,7 @@ async function drawStory(sp){
   for(let dd=1;dd<=nd;dd++){const ix=(lead+dd-1)%7,iy=Math.floor((lead+dd-1)/7),cx=gx+ix*pitch,cyy=gy+iy*pitch;
     if(on.has(dd)){c.fillStyle=t==="chalk"?"#0B0B0B":P.acc;rrect(c,cx,cyy,cs,cs,12);c.fill();
       c.strokeStyle=t==="chalk"?"#D4FF3A":P.accInk;c.lineWidth=4;c.lineCap="round";c.lineJoin="round";
-      if((sp.runDays||[]).includes(dd)){c.save();c.translate(cx+5,cyy+4);c.scale(34/24,34/24);c.lineWidth=2.1;SHOE_PATHS.forEach(d=>c.stroke(new Path2D(d)));c.restore()}
+      if((sp.runDays||[]).includes(dd)){c.save();c.translate(cx+5,cyy+5);c.scale(34/24,34/24);c.lineWidth=1.9;SHOE_PATHS.forEach(d=>c.stroke(new Path2D(d)));c.restore()}
       else{c.beginPath();[[13,14,13,30],[31,14,31,30],[8,18,8,26],[36,18,36,26],[13,22,31,22]].forEach(q=>{c.moveTo(cx+q[0],cyy+q[1]);c.lineTo(cx+q[2],cyy+q[3])});c.stroke()}}
     else{c.strokeStyle=P.line;c.lineWidth=2;rrect(c,cx+1,cyy+1,cs-2,cs-2,12);c.stroke();c.fillStyle=P.mute;c.font="600 "+BODY.replace("{s}",20);c.fillText(String(dd),cx+cs/2,cyy+29)}
     if(mk.has(dd)){c.strokeStyle=P.hot;c.lineWidth=4;rrect(c,cx-5,cyy-5,cs+10,cs+10,15);c.stroke()}}

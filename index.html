@@ -6,7 +6,7 @@
 <title>Daanav</title>
 <meta name="description" content="Daanav – track your gym workouts, sets and strength progress.">
 <meta name="theme-color" content="#B3121F">
-<script>try{var t=localStorage.getItem("daanav-theme");document.documentElement.dataset.theme=(t==="iron"||t==="chalk")?t:"red"}catch(e){document.documentElement.dataset.theme="red"}</script>
+<script>try{var t=localStorage.getItem("daanav-theme");document.documentElement.dataset.theme=["iron","chalk","ocean","saffron","gold","forest","neon","daylight"].indexOf(t)>=0?t:"red";document.documentElement.dataset.base=({ocean:"red",gold:"red",forest:"red",daylight:"red",saffron:"iron",neon:"iron"})[document.documentElement.dataset.theme]||document.documentElement.dataset.theme}catch(e){document.documentElement.dataset.theme="red"}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">

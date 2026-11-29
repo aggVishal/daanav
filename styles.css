@@ -937,3 +937,10 @@ input.ro{opacity:.6;pointer-events:none}
 .stcard h2{margin-bottom:6px}
 .act-x.stx{display:flex;flex-wrap:wrap;gap:6px}
 .act-x.stx em{font-style:normal;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--ink)}
+/* remove own custom exercise */
+.exw{position:relative}
+.exw .ex{width:100%;padding-right:60px}
+.exdel{position:absolute;right:8px;top:50%;transform:translateY(-50%);min-width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--mute);background:transparent;font-weight:800;font-size:13px;padding:0 10px}
+.exdel:hover{color:var(--bad,#e5484d)}
+.exdel.arm{background:var(--bad,#e5484d);color:#fff}
+.exw:has(.exdel.arm) .ex{padding-right:112px}.exw .exn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

@@ -191,6 +191,12 @@ function history(name,excludeId,upTo){
   return out;
 }
 function bestW(name,excludeId,upTo){let b=0;for(const h of history(name,excludeId,upTo))for(const s of h.sets)if(s.w>b)b=s.w;return b}
+let rmArm=null;
+function removeCustom(part,n){
+  if(rmArm!==part+"|"+n){rmArm=part+"|"+n;render();clearTimeout(removeCustom.t);removeCustom.t=setTimeout(()=>{if(rmArm===part+"|"+n){rmArm=null;render()}},4000);return}
+  rmArm=null;S.custom[part]=(S.custom[part]||[]).filter(x=>x!==n);if(!S.custom[part].length)delete S.custom[part];markState();render();
+  toast(n+" removed from your list. Past workouts with it are kept.",null);
+}
 function exercisesFor(part){return libFor(part).concat((S.custom[part]||[]).filter(n=>!inDefault(part,n)))}
 
 function setHead(k,t){document.getElementById("kicker").textContent=k;document.getElementById("title").textContent=t}
@@ -337,7 +343,9 @@ function viewWorkout(){
   h+='<div class="exlist">'+exercisesFor(part).map(n=>{
     const hs=history(n,A.id,A.date),l=hs[hs.length-1],done=doneNames.includes(n);
     const hint=done?"Done today":l?"Last: "+bestOfSets(l.sets)+" · "+short(l.date):"Not logged yet";
-    return '<button class="ex'+(done?" done":"")+'" data-ex="'+esc(n)+'" data-part="'+part+'"><span class="thumb" aria-hidden="true">'+(exData(n)?'<img src="'+exData(n).img[0]+'" alt="" loading="lazy">':figSvg(n,part,false))+'</span><span class="exn"><b>'+esc(n)+'</b><small>'+hint+'</small></span><span class="go">›</span></button>';
+    const mine=!inDefault(part,n)&&(S.custom[part]||[]).includes(n),arm=mine&&rmArm===part+"|"+n;
+    const b='<button class="ex'+(done?" done":"")+(mine?" mine":"")+'" data-ex="'+esc(n)+'" data-part="'+part+'"><span class="thumb" aria-hidden="true">'+(exData(n)?'<img src="'+exData(n).img[0]+'" alt="" loading="lazy">':figSvg(n,part,false))+'</span><span class="exn"><b>'+esc(n)+'</b><small>'+(mine?'Your exercise · ':'')+hint+'</small></span>'+(mine?'':'<span class="go">›</span>')+'</button>';
+    return mine?'<div class="exw">'+b+'<button class="exdel'+(arm?' arm':'')+'" data-rmcustom="'+esc(n)+'" data-part="'+part+'" aria-label="'+(arm?'Confirm remove ':'Remove ')+esc(n)+'">'+(arm?'Remove':'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>')+'</button></div>':b;
   }).join("")+'</div>';
   h+='<form id="customForm" style="margin-top:12px" class="row"><input type="text" id="customName" maxlength="50" placeholder="Add your own '+part.toLowerCase()+' exercise" aria-label="Custom exercise name"><button class="btn ghost" type="submit" style="flex:0 0 auto">Add</button></form></section>';
   h+='<div class="stickybar"><div class="row">'+(first?'':'<button class="btn" data-act="finish">'+(A.edit?"Save changes":"Finish workout")+'</button>')+
@@ -1672,6 +1680,7 @@ app.addEventListener("click",e=>{
   if(d.starea&&stretchForm){const a=d.starea,R=stretchForm;
     if(a==="Full body")R.areas=R.areas.includes(a)?[]:["Full body"];else{R.areas=R.areas.filter(x=>x!=="Full body");R.areas=R.areas.includes(a)?R.areas.filter(x=>x!==a):R.areas.concat([a])}
     R.msg="";render();return}
+  if(d.rmcustom){removeCustom(d.part,d.rmcustom);return}
   if(d.sharew){shareWorkout(d.sharew);return}
   if(d.tromore){troOpen[d.tromore]=!troOpen[d.tromore];render();if(!troOpen[d.tromore]){const el=b.closest(".tro-cat");if(el)el.scrollIntoView({block:"nearest"})}return}
   if(d.pick){pickPart=d.pick;render();return}

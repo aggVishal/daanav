@@ -72,7 +72,7 @@ function applyTheme(t){
 }
 const blank=()=>({workouts:[],active:null,custom:{},profile:{},pending:{up:{},del:{},state:0}});
 let S=blank();
-let recsAll=false,editSet=null,logDate=null,pastMins=60,tab="home",period="week",pickPart=null,showAllParts=false,summary=null,openId=null,progEx=null,draft={w:"",r:""},msgText="",popSet=false;
+let recsAll=false,editSet=null,logDate=null,pastMins=60,tab="home",period="week",pOff=0,pCmp=null,pickPart=null,showAllParts=false,summary=null,openId=null,progEx=null,draft={w:"",r:""},msgText="",popSet=false;
 let authEmail="",authName="",pendingName="",authGender="",pendingGender="",ready=false,FB=null,fbAuth=null,fdb=null,user=null,authMode="signin",authMsg="",authBusy=false,syncState="idle",syncErr="",flushing=false,flushTimer=null,ver=1,bootError="";
 
 /* ---------- Local cache (per user) ---------- */
@@ -456,6 +456,16 @@ function periodKeys(n){
   return out;
 }
 const keyOf=w=>period==="week"?weekOf(w.date):monthOf(w.date);
+/* Names for a period key: "This week", "Last week", "17–23 Nov"; "This month", "Last month", "Sep 2026". */
+function pName(k){
+  const now=period==="week"?weekOf(dkey(new Date())):monthOf(dkey(new Date()));
+  if(period==="week"){const prev=(()=>{const d=parse(now);d.setDate(d.getDate()-7);return dkey(d)})();if(k===now)return"This week";if(k===prev)return"Last week";
+    const a=parse(k),b=parse(k);b.setDate(b.getDate()+6);const mo=d=>d.toLocaleDateString("en-IN",{month:"short"});
+    return a.getMonth()===b.getMonth()?a.getDate()+"–"+b.getDate()+" "+mo(b):a.getDate()+" "+mo(a)+" – "+b.getDate()+" "+mo(b)}
+  const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);const prev=dkey(d).slice(0,7);
+  if(k===now)return"This month";if(k===prev)return"Last month";return parse(k+"-01").toLocaleDateString("en-IN",{month:"short",year:"numeric"});
+}
+const pLow=k=>{const n=pName(k);return /^(This|Last) /.test(n)?n.toLowerCase():n};
 const plabel=(k,i,ks)=>period==="week"?(i===0||monthOf(k)!==monthOf(ks[i-1])?short(k):String(parse(k).getDate())):parse(k+"-01").toLocaleDateString(undefined,{month:"short"});
 /* Every PR you've ever set: a heavier top set than all earlier sessions of that exercise. */
 /* Running PRs: longest run, fastest pace (1 km+), fastest 5K and 10K (from runs at least that long). */
@@ -550,7 +560,7 @@ function fitnessCard(cur){
   const fmtV=(r)=>r.unit==="min"?hm(r.val):r.unit==="km"?kmStr(Math.round(r.val*10)/10)+" km":Math.round(r.val)+" "+r.unit;
   const fmtT=(r)=>r.unit==="min"?hm(r.t):r.unit==="km"?r.t+" km":r.t+" "+r.unit;
   const focus=rows.filter(r=>r.pc<100).sort((a,b)=>a.pc-b.pc).slice(0,2);
-  let h='<section class="card fitcard"><h3>Fitness balance</h3><p class="sub">What you trained '+(period==="week"?"this week":"this month")+', against a healthy '+(period==="week"?"weekly":"monthly")+' target.</p><div class="fitrows">'+
+  let h='<section class="card fitcard"><h3>Fitness balance</h3><p class="sub">What you trained '+esc(pLow(cur))+', against a healthy '+(period==="week"?"weekly":"monthly")+' target.</p><div class="fitrows">'+
     rows.map(r=>'<div class="fitrow"><div class="fith"><b>'+r.name+'</b><span class="num">'+fmtV(r)+' <small>/ '+fmtT(r)+'</small></span></div>'+
       '<div class="fitbar" role="progressbar" aria-label="'+r.name+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+r.pc+'"><i class="'+(r.pc>=100?"full":r.pc>=50?"mid":"low")+'" style="width:'+Math.max(r.pc,r.val>0?4:0)+'%"></i></div><small class="fitw">'+r.what+'</small></div>').join("")+'</div>';
   h+=focus.length?'<div class="fitfocus"><h4>Focus on next</h4>'+focus.map(r=>'<p><b>'+r.name+'.</b> '+esc(r.tip)+'</p>').join("")+'</div>':'<div class="fitfocus ok"><h4>Well balanced</h4><p>You hit every target. Keep it up!</p></div>';
@@ -560,7 +570,7 @@ function runningCard(cur){
   const all=S.workouts.filter(isRun);if(!all.length)return"";
   const inP=all.filter(w=>keyOf(w)===cur),km=inP.reduce((a,w)=>a+w.run.km,0),mins=inP.reduce((a,w)=>a+w.run.mins,0);
   const longest=all.reduce((m,w)=>w.run.km>m.run.km?w:m,all[0]),okP=all.filter(w=>w.run.km>=1),fastest=okP.length?okP.reduce((m,w)=>w.run.mins/w.run.km<m.run.mins/m.run.km?w:m,okP[0]):null;
-  return '<section class="card"><h3>Running <small class="mute">· '+(period==="week"?"this week":"this month")+'</small></h3><div class="tiles">'+
+  return '<section class="card"><h3>Running <small class="mute">· '+esc(pLow(cur))+'</small></h3><div class="tiles">'+
     tile("Distance",kmStr(km),'<em>km</em>')+tile("Runs",inP.length)+tile("Time",hmParts(mins)[0],'<em>'+hmParts(mins)[1]+'</em>')+tile("Avg pace",paceStr(mins,km),'<em>min/km</em>')+'</div>'+
     '<div class="runbest"><span><small>Longest run</small><b class="num">'+kmStr(longest.run.km)+' km</b><small>'+short(longest.date)+'</small></span>'+
     (fastest?'<span><small>Fastest pace</small><b class="num">'+paceStr(fastest.run.mins,fastest.run.km)+' /km</b><small>'+kmStr(fastest.run.km)+' km · '+short(fastest.date)+'</small></span>':'')+
@@ -584,12 +594,12 @@ function strongerCard(cur,c){
     for(const e of w.ex)for(const st of e.sets){const bw=!st.w,v=bw?st.r:e1rm(st);const o=tgt[e.name];
       if(!o||(o.bw&&!bw)||(o.bw===bw&&v>o.v))tgt[e.name]={v,bw}}}
   const rows=Object.keys(now).map(n=>{const a=now[n],b=before[n];const same=b&&b.bw===a.bw;return{n,a,d:same?a.v-b.v:null}});
-  if(!rows.length)return '<section class="card"><h3>Getting stronger</h3><p class="sub">Train '+(period==="week"?"this week":"this month")+' to see which lifts went up.</p></section>';
+  if(!rows.length)return '<section class="card"><h3>Getting stronger</h3><p class="sub">Train '+(pOff?"in "+esc(pLow(cur)):(period==="week"?"this week":"this month"))+' to see which lifts went up.</p></section>';
   rows.sort((x,y)=>(y.d==null?-1e9:y.d)-(x.d==null?-1e9:x.d)||x.n.localeCompare(y.n));
   const comp=rows.filter(r=>r.d!=null),up=comp.filter(r=>r.d>0.01).length;
   const val=r=>r.a.bw?pl(r.a.v,"rep"):kg(Math.round(r.a.v*2)/2)+' kg';
   const dl=r=>r.d==null?'<span class="mute">first time</span>':Math.abs(r.d)<0.01?'<span class="mute">same</span>':'<span class="'+(r.d>0?"up":"down")+'">'+(r.d>0?"▲ +":"▼ ")+(r.a.bw?Math.abs(Math.round(r.d))+(Math.abs(Math.round(r.d))===1?" rep":" reps"):kg(Math.round(Math.abs(r.d)*2)/2)+' kg')+'</span>';
-  return '<section class="card"><h3>Getting stronger</h3><p class="sub">'+(comp.length?'<b>'+up+' of '+comp.length+'</b> lifts beat your previous best '+(period==="week"?"this week":"this month")+'. ':'')+'Compared using estimated 1-rep max (best reps for bodyweight moves).</p>'+
+  return '<section class="card"><h3>Getting stronger</h3><p class="sub">'+(comp.length?'<b>'+up+' of '+comp.length+'</b> lifts beat your previous best '+(pOff?"in "+esc(pLow(cur)):(period==="week"?"this week":"this month"))+'. ':'')+'Compared using estimated 1-rep max (best reps for bodyweight moves).</p>'+
     '<div class="strong">'+rows.slice(0,6).map(r=>'<div><span class="sn">'+esc(r.n)+'</span><b class="num">'+val(r)+'</b>'+dl(r)+'</div>').join("")+'</div>'+
     (rows.length>6?'<p class="sub" style="margin:8px 0 0">+'+(rows.length-6)+' more below in Personal records.</p>':'')+'</section>';
 }
@@ -605,21 +615,28 @@ function muscleSetsCard(){
 }
 function viewProgress(){
   setHead("Progress",period==="week"?"Your weeks":"Your months");
-  const keys=periodKeys(8),cur=keys[7],prv=keys[6];
-  const by={};for(const k of keys)by[k]={vol:0,sets:0,n:0,parts:{}};
+  const all=periodKeys(period==="week"?52:24),first=S.workouts.length?(period==="week"?weekOf(sorted()[0].date):monthOf(sorted()[0].date)):all[all.length-1];
+  const oldest=Math.max(0,all.findIndex(k=>k>=first));
+  pOff=Math.max(0,Math.min(pOff,all.length-1-oldest));
+  const idx=all.length-1-pOff,cur=all[idx],keys=all.slice(Math.max(0,idx-7),idx+1);
+  const cmpOpts=all.slice(Math.max(0,oldest-1),idx).reverse();
+  const prv=pCmp&&cmpOpts.includes(pCmp)?pCmp:all[idx-1]||all[0];
+  const by={};for(const k of keys.concat([prv]))by[k]={vol:0,sets:0,n:0,parts:{}};
   for(const w of S.workouts){const k=keyOf(w);if(!by[k])continue;by[k].n++;by[k].vol+=volOf(w);
     for(const e of w.ex){by[k].sets+=e.sets.length;by[k].parts[e.part]=(by[k].parts[e.part]||0)+e.sets.length}}
   const c=by[cur],p=by[prv];
   const ch=(a,b)=>b?Math.round((a-b)/b*100):null;
   const chip=(v,lbl)=>v==null?'<em>no data for '+lbl+'</em>':'<em class="'+(v>=0?"up":"down")+'">'+(v>=0?"▲ ":"▼ ")+Math.abs(v)+'% vs '+lbl+'</em>';
-  const lbl=period==="week"?"last week":"last month";
+  const lbl=pLow(prv);
   let h='<div class="seg" role="tablist"><button class="'+(period==="week"?"on":"")+'" data-period="week">Weekly</button><button class="'+(period==="month"?"on":"")+'" data-period="month">Monthly</button></div>';
   if(!S.workouts.length)return h+trophyCase()+'<section class="card empty"><h3>No workouts yet</h3><p>Log your first workout and your progress shows up here.</p><button class="btn" data-tab-go="workout">Start a workout</button></section>';
   h+=trophyCase();
-  h+='<section class="card"><h3>'+(period==="week"?"This week":"This month")+'</h3><div class="tiles">'+
+  h+='<section class="card pnavcard"><div class="pnav"><button class="pnb" data-poff="1" aria-label="Earlier '+period+'"'+(pOff>=all.length-1-oldest?" disabled":"")+'>‹</button><b>'+esc(pName(cur))+'</b><button class="pnb" data-poff="-1" aria-label="Later '+period+'"'+(pOff===0?" disabled":"")+'>›</button></div>'+
+    '<label class="pcmp">Compare with <select id="cmpSel">'+cmpOpts.map(k=>'<option value="'+k+'"'+(k===prv?" selected":"")+'>'+esc(pName(k))+'</option>').join("")+'</select></label></section>';
+  h+='<section class="card"><h3>'+esc(pName(cur))+'</h3><div class="tiles">'+
     '<button class="tile tilebtn" data-act="showprs" aria-label="See all your PRs"><span>New PRs</span><b class="num">'+prsIn(cur)+'</b><em>tap to see the list ›</em></button>'+tile("Workouts",c.n,chip(ch(c.n,p.n),lbl))+
     tile("Sets",c.sets,chip(ch(c.sets,p.sets),lbl))+tile("Volume (kg)",fmt(c.vol),'<em class="note">weight × reps</em>'+chip(ch(c.vol,p.vol),lbl))+'</div>'+
-    '<button class="btn wide sharebtn recapbtn" data-act="sharerecap">'+SHARE_ICON+'Share my '+(period==="week"?"week":"month")+' to story</button></section>';
+    (pOff===0?'<button class="btn wide sharebtn recapbtn" data-act="sharerecap">'+SHARE_ICON+'Share my '+(period==="week"?"week":"month")+' to story</button>':'')+'</section>';
   h+=fitnessCard(cur);
   h+=consistencyCard();
   h+=runningCard(cur);
@@ -1750,7 +1767,8 @@ app.addEventListener("click",e=>{
   if(d.delset!=null){A.ex[A.cur].sets.splice(+d.delset,1);editSet=null;markState();render();return}
   if(d.editset!=null){const st=A.ex[A.cur].sets[+d.editset];if(st){editSet=+d.editset;draft={w:kg(st.w),r:String(st.r)};msgText="";render();const el=document.querySelector(".steppers");if(el)el.scrollIntoView({block:"center",behavior:"smooth"})}return}
   if(d.editw){editWorkout(d.editw);return}
-  if(d.period){period=d.period;render();return}
+  if(d.period){period=d.period;pOff=0;pCmp=null;render();return}
+  if(d.poff){pOff=Math.max(0,pOff+(+d.poff));pCmp=null;render();return}
   if(d.open){openId=openId===d.open?null:d.open;render();return}
   if(d.gender){const first=!gender();S.profile=Object.assign({},S.profile,{gender:d.gender});markState();render();if(first&&tab==="workout")toast("Thanks! Your exercises are set up.",null);return}
   if(d.calm){const[y,m]=calYm.split("-").map(Number),nd=new Date(y,m-1+(+d.calm),1);calYm=nd.getFullYear()+"-"+pad(nd.getMonth()+1);render();return}
@@ -1811,6 +1829,7 @@ app.addEventListener("change",async e=>{
   if(e.target.id==="admTheme"){const v=e.target.value;document.querySelectorAll(".themeprev .tp").forEach(x=>x.classList.toggle("on",x.dataset.tpv===v));return}
   if(e.target.id==="photoIn"){const f=e.target.files&&e.target.files[0];e.target.value="";if(f)setPhoto(f);return}
   if(e.target.id==="exSel"){progEx=e.target.value;render();return}
+  if(e.target.id==="cmpSel"){pCmp=e.target.value;render();return}
 
   if(e.target.id==="actDurIn"&&S.active){const n=parseInt(e.target.value,10);if(n>0){S.active.mins=Math.max(1,Math.min(300,n));S.active.manual=true}else{delete S.active.manual}markState();render();return}
   if(e.target.id==="actMinsIn"&&S.active){const n=parseInt(e.target.value,10);S.active.mins=n>0?Math.max(5,Math.min(300,n)):60;markState();return}

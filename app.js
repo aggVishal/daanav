@@ -205,7 +205,8 @@ function viewRunForm(){
   h+='<section class="card runcard"><div class="runic">'+actIcon("run")+'</div><h2>How was your run?</h2>'+
     '<div class="steppers"><div class="step"><label for="run-m">Minutes</label><div class="ctl"><button data-runstep="mins" data-d="-1" aria-label="One minute less">−</button><input id="run-m" class="num" inputmode="numeric" value="'+esc(R.mins)+'" data-run="mins" placeholder="30"><button data-runstep="mins" data-d="1" aria-label="One minute more">+</button></div></div>'+
     '<div class="step"><label for="run-s">Seconds</label><div class="ctl"><button data-runstep="secs" data-d="-5" aria-label="5 seconds less">−</button><input id="run-s" class="num" inputmode="numeric" value="'+esc(R.secs||"")+'" data-run="secs" placeholder="0"><button data-runstep="secs" data-d="5" aria-label="5 seconds more">+</button></div></div></div>'+
-    '<div class="steppers one"><div class="step"><label for="run-k">Distance (km)</label><div class="ctl"><button data-runstep="km" data-d="-0.5" aria-label="Less">−</button><input id="run-k" class="num" inputmode="decimal" value="'+esc(R.km)+'" data-run="km" placeholder="5"><button data-runstep="km" data-d="0.5" aria-label="More">+</button></div></div></div>'+
+    '<div class="steppers one"><div class="step"><label for="run-k">Distance (km)</label><div class="ctl"><button data-runstep="km" data-d="-0.1" aria-label="0.1 km less">−</button><input id="run-k" class="num" inputmode="decimal" value="'+esc(R.km)+'" data-run="km" placeholder="5.0"><button data-runstep="km" data-d="0.1" aria-label="0.1 km more">+</button></div></div></div>'+
+    '<p class="eqhint" style="text-align:center;margin:8px 0 0">Decimals are fine, e.g. 2.83 km. − / + change it by 0.1 km.</p>'+
     '<div class="runlive" id="runLive">'+runLive()+'</div>'+
     '<button class="btn wide" data-act="saverun">'+(R.edit?"Save changes":"Save run")+'</button><p class="msg">'+esc(R.msg||"")+'</p>'+
     '<button class="link" data-act="cancelrun" style="display:block;margin:6px auto 0">Cancel</button></section>';
@@ -1581,7 +1582,7 @@ app.addEventListener("click",e=>{
   if(d.tabGo){go(d.tabGo);if(d.scroll)setTimeout(()=>{const el=document.getElementById(d.scroll);if(el)el.scrollIntoView({block:"start",behavior:"smooth"})},50);return}
   if(d.trocat){trophyCat=d.trocat;render();return}
   if(d.rundate&&runForm){runForm.date=d.rundate;render();return}
-  if(d.runstep&&runForm){const k=d.runstep,v=parseFloat(String(runForm[k]).replace(",","."))||0,n=Math.max(0,Math.round((v+parseFloat(d.d))*100)/100);runForm[k]=k==="mins"?String(Math.round(n)):k==="secs"?String(Math.min(55,Math.round(n))):String(n);
+  if(d.runstep&&runForm){const k=d.runstep,v=parseFloat(String(runForm[k]).replace(",","."))||0,n=Math.max(0,Math.round((v+parseFloat(d.d))*100)/100);runForm[k]=k==="mins"?String(Math.round(n)):k==="secs"?String(Math.min(55,Math.round(n))):String(Math.round(n*100)/100);
     const inp=document.getElementById(k==="mins"?"run-m":k==="secs"?"run-s":"run-k");if(inp)inp.value=runForm[k];const lv=document.getElementById("runLive");if(lv)lv.innerHTML=runLive();return}
   if(d.sharew){shareWorkout(d.sharew);return}
   if(d.tromore){troOpen[d.tromore]=!troOpen[d.tromore];render();if(!troOpen[d.tromore]){const el=b.closest(".tro-cat");if(el)el.scrollIntoView({block:"nearest"})}return}

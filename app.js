@@ -8,7 +8,7 @@ function enterGuest(keepTab){try{localStorage.setItem(GUEST,"1");if(!localStorag
 const LIB={
   Chest:["Bench press","Incline bench press","Dumbbell bench press","Incline dumbbell press","Machine chest press","Chest fly (machine)","Cable crossover","Dumbbell pullover","Push-ups","Dips"],
   Back:["Deadlift","Pull-ups","Lat pulldown","Barbell row","Seated cable row","Dumbbell row","T-bar row","Face pull"],
-  Shoulders:["Overhead press","Dumbbell shoulder press","Arnold press","Lateral raise","Front raise","Rear delt fly","Cable rear delt fly","Cable rear delt row","Face pull","Shrugs","Dumbbell shrug","Cable shrug","Upright row","Cable upright row","Farmer's walk"],
+  Shoulders:["Overhead press","Dumbbell shoulder press","Arnold press","Lateral raise","Cable lateral raise","Front raise","Rear delt fly","Cable rear delt fly","Cable rear delt row","Face pull","Shrugs","Dumbbell shrug","Cable shrug","Upright row","Cable upright row","Farmer's walk"],
   Legs:["Squat","Leg press","Romanian deadlift","Walking lunges","Bulgarian split squat","Leg extension","Leg curl","Hip adduction (machine)","Hip thrust","Calf raise"],
   Biceps:["Barbell curl","Dumbbell curl","Hammer curl","Preacher curl","Cable curl","Incline dumbbell curl"],
   Triceps:["Tricep pushdown","Overhead tricep extension","Skull crushers","Close-grip bench press","Tricep dips"],
@@ -337,7 +337,7 @@ const EQ=(()=>{const m={},set=(t,l)=>l.forEach(n=>m[n]=t);
   set("dbArm",["Dumbbell row"]);
   set("dbLeg",["Walking lunges","Bulgarian split squat","Step-ups"]);
   set("legUni",["Single-leg glute bridge","Glute kickback"]);
-  set("cableLeg",["Cable kickback"]);
+  set("cableLeg",["Cable kickback"]);set("cableArm",["Cable lateral raise"]);
   set("cable",["Cable crossover","Lat pulldown","Seated cable row","Face pull","Tricep pushdown","Cable curl","Cable crunch","Cable shrug","Cable upright row","Cable rear delt fly","Cable rear delt row","Cable wrist curl"]);
   set("machine",["Machine chest press","Chest fly (machine)","Leg press","Leg extension","Leg curl","Calf raise","Hip abduction (machine)","Hip adduction (machine)"]);
   set("body",["Push-ups","Pull-ups","Dips","Tricep dips","Hanging leg raise","Ab wheel rollout","Crunches"]);
@@ -355,6 +355,7 @@ function eqInfo(name){
     dbLeg:{w:"Per hand (kg)",r:"Reps per leg",hint:"Enter one dumbbell’s weight (0 if bodyweight) and the reps for one leg.",unit:" each",ru:"/leg"},
     legUni:{w:"Extra weight (kg)",r:"Reps per leg",hint:"Leave weight at 0 for bodyweight. Log the reps for one leg.",unit:"",ru:"/leg"},
     cableLeg:{w:"Stack weight (kg)",r:"Reps per leg",hint:"Log the reps for one leg.",unit:"",ru:"/leg"},
+    cableArm:{w:"Stack weight (kg)",r:"Reps per arm",hint:"Log the reps for one arm.",unit:"",ru:"/arm"},
     cable:{w:"Stack weight (kg)",hint:"",unit:""},
     machine:{w:"Machine weight (kg)",hint:"",unit:""},
     body:{w:"Extra weight (kg)",hint:"Leave weight at 0 for bodyweight; add a belt or vest weight if you use one.",unit:""},

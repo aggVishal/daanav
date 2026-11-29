@@ -1581,6 +1581,7 @@ app.addEventListener("click",e=>{
   if(d.start){startWorkout(d.start);return}
   if(d.tabGo){go(d.tabGo);if(d.scroll)setTimeout(()=>{const el=document.getElementById(d.scroll);if(el)el.scrollIntoView({block:"start",behavior:"smooth"})},50);return}
   if(d.trocat){trophyCat=d.trocat;render();return}
+  if(d.applycoupon){applyCoupon(d.applycoupon);return}
   if(d.rundate&&runForm){runForm.date=d.rundate;render();return}
   if(d.runstep&&runForm){const k=d.runstep,v=parseFloat(String(runForm[k]).replace(",","."))||0,n=Math.max(0,Math.round((v+parseFloat(d.d))*100)/100);runForm[k]=k==="mins"?String(Math.round(n)):k==="secs"?String(Math.min(55,Math.round(n))):String(Math.round(n*100)/100);
     const inp=document.getElementById(k==="mins"?"run-m":k==="secs"?"run-s":"run-k");if(inp)inp.value=runForm[k];const lv=document.getElementById("runLive");if(lv)lv.innerHTML=runLive();return}
@@ -1729,10 +1730,11 @@ function defConf(){return{
     {id:"lifetime",name:"Lifetime",price:3999,months:0,active:false,tag:"Best value"}]},
   offer:{active:false,percent:20,label:"Launch offer",endsOn:""},
   referral:{enabled:false,rewardDays:30,friendPercent:10},
-  general:{guestMode:true,announcement:"",defaultTheme:"red"}}}
+  general:{guestMode:true,announcement:"",defaultTheme:"red"},publicCoupons:[]}}
 function mergeConf(d){
   const b=defConf();if(!d||typeof d!=="object")return b;
   for(const k of["pricing","offer","referral","general"])if(d[k]&&typeof d[k]==="object")Object.assign(b[k],d[k]);
+  if(Array.isArray(d.publicCoupons))b.publicCoupons=d.publicCoupons.filter(x=>x&&x.code).slice(0,30);
   const pl=d.pricing&&Array.isArray(d.pricing.plans)?d.pricing.plans:[];
   b.pricing.plans=defConf().pricing.plans.map(p=>Object.assign(p,pl.find(x=>x&&x.id===p.id)||{}));
   return b;
@@ -1823,6 +1825,10 @@ function viewPlans(){
     h+='<div class="plan'+(tg2?' best':'')+'">'+(tg2?'<span class="pbadge">'+esc(tg2)+'</span>':'')+'<b class="pn">'+esc(p.name)+'</b>'+
       '<div class="pp"><span class="num">'+money(now)+'</span>'+(cut?'<s>'+money(p.price)+'</s>':'')+'</div>'+
       '<small>'+(!p.months?'one-time payment · yours forever':p.months>1?money(Math.round(now/p.months))+' per month':'per month')+'</small></div>'}
+  const today=dkey(new Date()),pubs=(CONF.publicCoupons||[]).filter(c=>!(c.expiresOn&&c.expiresOn<today));
+  if(pubs.length)h+='</div><h4 class="sh">Available coupons</h4><div class="pubc">'+pubs.map(c=>{const on=couponOk&&couponIn===c.code;
+    return '<div class="pubrow'+(on?' on':'')+'"><span class="pubtag num">'+esc(c.code)+'</span><span class="pubd"><b>'+(c.type==="flat"?money(c.value)+" off":c.value+"% off")+'</b><small>'+esc(c.desc||"On any plan")+(c.expiresOn?' · until '+short(c.expiresOn):'')+'</small></span>'+
+      (on?'<span class="pubok">Applied</span>':'<button class="btn ghost pubbtn" data-applycoupon="'+esc(c.code)+'">Apply</button>')+'</div>'}).join("")+'</div><div>';
   h+='</div><form id="couponForm" class="coupon"><input type="text" id="couponCode" maxlength="20" autocapitalize="characters" placeholder="Coupon code" value="'+esc(couponIn)+'"><button class="btn" type="submit"'+(couponBusy?" disabled":"")+'>'+(couponBusy?"…":"Apply")+'</button></form>'+
     '<p class="msg'+(couponOk?' okmsg':'')+'">'+esc(couponMsg)+'</p>'+
     '<button class="btn wide" disabled style="margin-top:6px">Payments open soon</button><p class="sub" style="margin:8px 0 0;text-align:center">You won’t be charged yet. Everything stays free until payments open.</p></section>';
@@ -1915,12 +1921,14 @@ function viewAdmin(){
     h+='<section class="card"><h3>New coupon</h3><form id="admCoupon"><label class="fl">Code</label><input type="text" name="code" maxlength="20" autocapitalize="characters" placeholder="e.g. FIT50" required>'+
       '<div class="row2"><div><label class="fl">Type</label><select name="type"><option value="percent">% off</option><option value="flat">Amount off</option></select></div><div>'+fnum("value","","Value",'min="1" step="1" required')+'</div></div>'+
       '<div class="row2"><div>'+fnum("maxUses","","Max uses (blank = no limit)",'min="1" step="1"')+'</div><div><label class="fl">Expires on (optional)</label><input type="date" name="expiresOn"></div></div>'+
+      sw("public",false,"Show to users in Available coupons","Listed on the Plans page so people can tap to apply it.")+
+      '<label class="fl">Description for users (optional)</label><input type="text" name="desc" maxlength="60" placeholder="e.g. 50% off your first month">'+
       '<label class="fl">Note (only you see this)</label><input type="text" name="note" maxlength="60" placeholder="e.g. For my gym batch">'+saveBtn("Create coupon")+amsg("coupons")+'</form></section>';
     h+='<section class="card"><h3>Coupons'+(admCoupons?' <small class="mute">('+admCoupons.length+')</small>':'')+'</h3>';
     if(!admCoupons)h+=skRows(3);
     else if(!admCoupons.length)h+='<p class="sub">No coupons yet.</p>';
     else h+='<div class="clist">'+admCoupons.map(c=>{const exp=c.expiresOn&&c.expiresOn<dkey(new Date());
-      return '<div class="crow'+(c.active&&!exp?'':' off')+'"><div><b class="num">'+esc(c.id)+'</b><small>'+(c.type==="flat"?money(c.value)+" off":c.value+"% off")+' · used '+(c.used||0)+(c.maxUses?'/'+c.maxUses:'')+(c.expiresOn?' · '+(exp?'expired ':'until ')+short(c.expiresOn):'')+(c.note?' · '+esc(c.note):'')+'</small></div>'+
+      return '<div class="crow'+(c.active&&!exp?'':' off')+'"><div><b class="num">'+esc(c.id)+'</b><small>'+(c.type==="flat"?money(c.value)+" off":c.value+"% off")+' · used '+(c.used||0)+(c.maxUses?'/'+c.maxUses:'')+(c.expiresOn?' · '+(exp?'expired ':'until ')+short(c.expiresOn):'')+(c.note?' · '+esc(c.note):'')+'</small><button class="pubchip'+(c.public?' on':'')+'" data-adm-cpub="'+esc(c.id)+'">'+(c.public?'✓ Shown to users':'Hidden from users')+'</button></div>'+
         '<span class="sw"><input type="checkbox" data-adm-ctoggle="'+esc(c.id)+'"'+(c.active?" checked":"")+' aria-label="'+esc(c.id)+' active"><i></i></span><button class="cdel" data-adm-cdel="'+esc(c.id)+'" aria-label="Delete '+esc(c.id)+'"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>'}).join("")+'</div>';
     h+='<p class="sub" style="margin:10px 0 0">“Used” counts go up once payments are connected.</p></section>';
   }else if(admSub==="referrals"){
@@ -1977,24 +1985,35 @@ app.addEventListener("submit",e=>{
   else if(id==="admGen"){const dt=fv(f,"defaultTheme");C.general={guestMode:f.elements.guestMode.checked,announcement:fv(f,"announcement").trim().slice(0,160),defaultTheme:THEMES.some(x=>x.id===dt)?dt:"red"};saveConf(C,"general")}
   else if(id==="admCoupon")createCoupon(f);
 });
+/* Public coupons are mirrored into config/app so every user can see the list (the coupons
+   collection itself stays readable only one code at a time). */
+async function syncPublicCoupons(){
+  if(!admCoupons)return;const today=dkey(new Date());
+  const list=admCoupons.filter(c=>c.public&&c.active&&!(c.expiresOn&&c.expiresOn<today)&&!(c.maxUses&&(c.used||0)>=c.maxUses)).map(c=>({code:c.id,type:c.type==="flat"?"flat":"percent",value:+c.value||0,expiresOn:c.expiresOn||"",desc:c.desc||""}));
+  if(JSON.stringify(list)===JSON.stringify(CONF.publicCoupons||[]))return;
+  const C=clean(CONF);C.publicCoupons=list;
+  try{await timeout(FB.setDoc(confRef(),Object.assign(clean(C),{updatedAt:stamp(),updatedBy:user.email})),12000);CONF=mergeConf(C);try{localStorage.setItem(CONF_KEY,JSON.stringify(CONF))}catch(e){}}catch(e){admMsg.coupons={t:admErr(e)};render()}
+}
 async function createCoupon(f){
   const code=fv(f,"code").toUpperCase().replace(/[^A-Z0-9]/g,""),type=fv(f,"type")==="flat"?"flat":"percent",value=Math.round(fn(f,"value",0,type==="flat"?1e6:100));
   if(code.length<3){admMsg.coupons={t:"Use at least 3 letters or numbers for the code."};render();return}
   if(!(value>0)){admMsg.coupons={t:"Enter a value above 0."};render();return}
   if(admCoupons&&admCoupons.some(c=>c.id===code)){admMsg.coupons={t:code+" already exists."};render();return}
-  const mu=parseInt(fv(f,"maxUses"),10),c={code,type,value,maxUses:mu>0?mu:0,used:0,expiresOn:fv(f,"expiresOn")||"",note:fv(f,"note").trim().slice(0,60),active:true,createdAt:stamp()};
+  const mu=parseInt(fv(f,"maxUses"),10),c={code,type,value,maxUses:mu>0?mu:0,used:0,expiresOn:fv(f,"expiresOn")||"",note:fv(f,"note").trim().slice(0,60),desc:fv(f,"desc").trim().slice(0,60),public:!!(f.elements.public&&f.elements.public.checked),active:true,createdAt:stamp()};
   admBusy=true;render();
-  try{await timeout(FB.setDoc(FB.doc(fdb,"coupons",code),c),12000);admCoupons=(admCoupons||[]).concat([Object.assign({id:code},c)]).sort((a,b)=>a.id.localeCompare(b.id));admMsg.coupons={t:code+" created.",ok:true}}
+  try{await timeout(FB.setDoc(FB.doc(fdb,"coupons",code),c),12000);admCoupons=(admCoupons||[]).concat([Object.assign({id:code},c)]).sort((a,b)=>a.id.localeCompare(b.id));admMsg.coupons={t:code+" created.",ok:true};syncPublicCoupons()}
   catch(e){admMsg.coupons={t:admErr(e)}}
   admBusy=false;render();
 }
 app.addEventListener("click",async e=>{
-  const b=e.target.closest("[data-admsub],[data-admsort],[data-tpv],[data-adm],[data-adm-cdel]");if(!b)return;
+  const b=e.target.closest("[data-admsub],[data-admsort],[data-tpv],[data-adm],[data-adm-cdel],[data-adm-cpub]");if(!b)return;
+  if(b.dataset.admCpub){if(!isAdmin())return;const id=b.dataset.admCpub,c=admCoupons.find(x=>x.id===id);if(!c)return;
+    try{await timeout(FB.setDoc(FB.doc(fdb,"coupons",id),{public:!c.public},{merge:true}),12000);c.public=!c.public;await syncPublicCoupons()}catch(err){admMsg.coupons={t:admErr(err)}}render();return}
   if(b.dataset.admsub){admSub=b.dataset.admsub;if(admSub==="users"){admLoaded.users=0}render();return}
   if(b.dataset.admsort){admSort=b.dataset.admsort;render();return}
   if(b.dataset.tpv){const sel=document.getElementById("admTheme");if(sel)sel.value=b.dataset.tpv;document.querySelectorAll(".themeprev .tp").forEach(x=>x.classList.toggle("on",x===b));return}
   if(b.dataset.admCdel){if(!isAdmin())return;const id=b.dataset.admCdel,c=admCoupons.find(x=>x.id===id);
-    try{await timeout(FB.deleteDoc(FB.doc(fdb,"coupons",id)),12000);admCoupons=admCoupons.filter(x=>x.id!==id);render();
+    try{await timeout(FB.deleteDoc(FB.doc(fdb,"coupons",id)),12000);admCoupons=admCoupons.filter(x=>x.id!==id);syncPublicCoupons();render();
       toast(id+" deleted",async()=>{const d=Object.assign({},c);delete d.id;try{await FB.setDoc(FB.doc(fdb,"coupons",id),d);admCoupons=admCoupons.concat([c]).sort((a,b)=>a.id.localeCompare(b.id));render()}catch(e2){}})}
     catch(err){admMsg.coupons={t:admErr(err)};render()}return}
   const a=b.dataset.adm,u=fbAuth&&fbAuth.currentUser;
@@ -2004,7 +2023,7 @@ app.addEventListener("click",async e=>{
 app.addEventListener("change",async e=>{
   const t=e.target;if(!t.dataset||!t.dataset.admCtoggle||!isAdmin())return;
   const id=t.dataset.admCtoggle,c=admCoupons.find(x=>x.id===id);if(!c)return;
-  try{await timeout(FB.setDoc(FB.doc(fdb,"coupons",id),{active:t.checked},{merge:true}),12000);c.active=t.checked}catch(err){t.checked=!t.checked;admMsg.coupons={t:admErr(err)}}
+  try{await timeout(FB.setDoc(FB.doc(fdb,"coupons",id),{active:t.checked},{merge:true}),12000);c.active=t.checked;syncPublicCoupons()}catch(err){t.checked=!t.checked;admMsg.coupons={t:admErr(err)}}
   render();
 });
 app.addEventListener("input",e=>{if(e.target.id==="admQ"){admQ=e.target.value;const pos=e.target.selectionStart;render();const q=document.getElementById("admQ");if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch(x){}}}});

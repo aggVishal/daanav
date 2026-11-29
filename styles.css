@@ -915,3 +915,14 @@ select{min-height:50px;border-radius:14px;border:2px solid var(--line);backgroun
 .themeprev .tp.on{box-shadow:0 0 0 3px var(--accent)}
 [data-theme=chalk] .themeprev .tp.on{box-shadow:0 0 0 3px #0B0B0B}
 .steppers.one{grid-template-columns:1fr;margin-top:10px}
+/* public coupons */
+.pubchip{display:inline-block;margin-top:6px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--mute)}
+.pubchip.on{background:color-mix(in srgb,var(--good) 22%,transparent);color:var(--good)}
+.pubc{display:grid;gap:8px}
+.pubrow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;border:2px dashed var(--line)}
+.pubrow.on{border-style:solid;border-color:var(--good)}
+.pubtag{flex:none;font-weight:800;letter-spacing:.05em;background:var(--accent);color:var(--accentInk);padding:6px 10px;border-radius:10px;font-size:14px}
+[data-theme=chalk] .pubtag{background:#0B0B0B;color:#D4FF3A}
+.pubd{flex:1;min-width:0}.pubd b{display:block;font-size:15px}.pubd small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pubbtn{min-height:38px;padding:0 14px;font-size:14px;flex:none}
+.pubok{flex:none;color:var(--good);font-weight:800;font-size:14px}

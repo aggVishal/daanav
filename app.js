@@ -1450,16 +1450,19 @@ function workoutSpec(d){
 }
 /* Strava-style story: big white stats stacked in the centre, on a transparent background
    (to place over any photo in Instagram) or straight on your post-workout photo. */
+/* The person's name on every story design (skipped when there's no name, e.g. guests). */
+function storyName(){const n=user&&!isGuest()?String(user.name||"").trim():"";return n.slice(0,28)}
 async function drawSticker(sp,onPhoto,solid){
   try{if(document.fonts)await Promise.all([document.fonts.load("800 60px Inter"),document.fonts.load("600 30px Inter")])}catch(e){}
-  const pairs=sp.pairs||[],W=1080,H=onPhoto||solid?1920:Math.round(260+pairs.length*200),cv=document.createElement("canvas");cv.width=W;cv.height=H;const c=cv.getContext("2d");
+  const nm=storyName(),NH=nm?64:0;
+  const pairs=sp.pairs||[],W=1080,H=onPhoto||solid?1920:Math.round(260+NH+pairs.length*200),cv=document.createElement("canvas");cv.width=W;cv.height=H;const c=cv.getContext("2d");
   let top=110;
   if(onPhoto){const im=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=sp.photo});
     if(im){const k=Math.max(W/im.width,H/im.height),dw=im.width*k,dh=im.height*k;c.drawImage(im,(W-dw)/2,(H-dh)/2,dw,dh)}else{c.fillStyle="#111";c.fillRect(0,0,W,H)}
     const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,"rgba(0,0,0,.25)");g.addColorStop(.5,"rgba(0,0,0,.45)");g.addColorStop(1,"rgba(0,0,0,.35)");c.fillStyle=g;c.fillRect(0,0,W,H);
-    top=(H-(150+pairs.length*200))/2;}
+    top=(H-(150+NH+pairs.length*200))/2;}
   else if(solid){const P=STORY[curTheme()],g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,P.bg[0]);g.addColorStop(1,P.bg[1]);c.fillStyle=g;c.fillRect(0,0,W,H);
-    if(curTheme()==="chalk"){c.fillStyle="#0B0B0B";c.fillRect(0,0,W,H)}top=(H-(150+pairs.length*200))/2;}
+    if(curTheme()==="chalk"){c.fillStyle="#0B0B0B";c.fillRect(0,0,W,H)}top=(H-(150+NH+pairs.length*200))/2;}
   c.textAlign="center";c.textBaseline="alphabetic";c.fillStyle="#fff";
   c.shadowColor="rgba(0,0,0,.45)";c.shadowBlur=onPhoto?0:14;c.shadowOffsetY=onPhoto?0:2;
   // brand: dumbbell + DAANAV
@@ -1467,7 +1470,8 @@ async function drawSticker(sp,onPhoto,solid){
   c.strokeStyle="#fff";c.lineWidth=9;c.lineCap="round";c.beginPath();
   [[16,-46,16,-6],[48,-46,48,-6],[4,-36,4,-16],[60,-36,60,-16],[16,-26,48,-26]].forEach(q=>{c.moveTo(bx+q[0],top+q[1]);c.lineTo(bx+q[2],top+q[3])});c.stroke();
   c.textAlign="left";c.fillText("DAANAV",bx+86,top);c.textAlign="center";
-  let y=top+130;
+  if(nm){c.fillStyle="rgba(255,255,255,.95)";fitFont(c,nm,"700 {s}px Inter,Barlow,sans-serif",44,W-160);c.fillText(nm,W/2,top+66);c.fillStyle="#fff"}
+  let y=top+130+NH;
   for(const [l,v] of pairs){c.font="700 40px Inter,Barlow,sans-serif";c.fillStyle="rgba(255,255,255,.92)";c.fillText(l,W/2,y);
     c.fillStyle="#fff";fitFont(c,v,"800 {s}px Inter,Barlow,sans-serif",84,W-120);c.fillText(v,W/2,y+86);y+=200}
   if(onPhoto||solid){c.font="600 32px Inter,Barlow,sans-serif";c.fillStyle="rgba(255,255,255,.85)";c.fillText(APP_URL,W/2,H-260)}
@@ -1487,7 +1491,10 @@ async function drawStory(sp){
   c.strokeStyle=P.accInk;c.lineWidth=6;c.lineCap="round";c.beginPath();
   [[X+18,268,X+18,296],[X+46,268,X+46,296],[X+10,276,X+10,288],[X+54,276,X+54,288],[X+18,282,X+46,282]].forEach(a=>{c.moveTo(a[0],a[1]);c.lineTo(a[2],a[3])});c.stroke();
   c.fillStyle=P.ink;c.font=P.disp.replace("{s}",54);c.fillText("DAANAV",X+86,302);
-  c.fillStyle=P.mute;c.font="600 "+BODY.replace("{s}",32);c.textAlign="right";fitFont(c,sp.dateLabel,"600 "+BODY,32,IW-330);c.fillText(sp.dateLabel,X+IW,298);c.textAlign="left";
+  const nm=storyName();c.textAlign="right";
+  if(nm){c.fillStyle=P.ink;fitFont(c,nm,"800 "+BODY,34,IW-330);c.fillText(nm,X+IW,276);c.fillStyle=P.mute;fitFont(c,sp.dateLabel,"600 "+BODY,26,IW-330);c.fillText(sp.dateLabel,X+IW,314)}
+  else{c.fillStyle=P.mute;c.font="600 "+BODY.replace("{s}",32);fitFont(c,sp.dateLabel,"600 "+BODY,32,IW-330);c.fillText(sp.dateLabel,X+IW,298)}
+  c.textAlign="left";
   const HL=sp.h||P.h;let y;
   const pim=sp.photo?await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=sp.photo}):null;
   if(pim){
@@ -1622,6 +1629,7 @@ async function drawRow(sp){
   c.font="900 54px Inter,Barlow,sans-serif";const bw=c.measureText("DAANAV").width,bx=W/2-(bw+64)/2;
   c.strokeStyle="#fff";c.lineWidth=7;c.lineCap="round";c.beginPath();[[12,-36,12,-4],[38,-36,38,-4],[3,-28,3,-12],[47,-28,47,-12],[12,-20,38,-20]].forEach(q=>{c.moveTo(bx+q[0],90+q[1]);c.lineTo(bx+q[2],90+q[3])});c.stroke();
   c.textAlign="left";c.fillText("DAANAV",bx+64,90);c.textAlign="center";
+  const nm=storyName();if(nm){c.fillStyle="rgba(255,255,255,.95)";fitFont(c,nm,"700 {s}px Inter,Barlow,sans-serif",38,W-160);c.fillText(nm,W/2,148);c.fillStyle="#fff"}
   const cw=W/Math.max(1,pairs.length);
   pairs.forEach(([l,v],i)=>{const x=cw*i+cw/2;c.font="700 34px Inter,Barlow,sans-serif";c.fillStyle="rgba(255,255,255,.92)";c.fillText(l,x,230);
     c.fillStyle="#fff";fitFont(c,v,"800 {s}px Inter,Barlow,sans-serif",72,cw-40);c.fillText(v,x,310)});

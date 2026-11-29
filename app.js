@@ -191,7 +191,8 @@ const kmStr=k=>(Math.round(k*100)/100).toLocaleString("en-IN",{maximumFractionDi
 let runForm=null;
 function openRunForm(w){
   const today=dkey(new Date());
-  runForm=w?{edit:w.id,date:w.date,mins:String(w.run.mins),km:String(w.run.km),msg:""}:{date:logDate&&logDate<today?logDate:today,mins:"",km:"",msg:""};
+  const tsec=w?Math.round(w.run.mins*60):0;
+  runForm=w?{edit:w.id,date:w.date,mins:String(Math.floor(tsec/60)),secs:String(tsec%60),km:String(w.run.km),msg:""}:{date:logDate&&logDate<today?logDate:today,mins:"",secs:"",km:"",msg:""};
   if(S.active&&!w){toast("Finish or discard your current workout first.",null);runForm=null;return}
   navPush({ex:1});go("workout",true);render();window.scrollTo(0,0);
 }
@@ -202,18 +203,23 @@ function viewRunForm(){
     '<button class="chip'+(R.date===today?" on":"")+'" data-rundate="'+today+'">Today</button><button class="chip'+(R.date===yest?" on":"")+'" data-rundate="'+yest+'">Yesterday</button>'+
     '<button class="chip datepick'+(R.date!==today&&R.date!==yest?" on":"")+'" data-act="pickdate" data-for="run"><span>'+(R.date!==today&&R.date!==yest?esc(short(R.date)):"Earlier date")+'</span></button></div></section>';
   h+='<section class="card runcard"><div class="runic">'+actIcon("run")+'</div><h2>How was your run?</h2>'+
-    '<div class="steppers"><div class="step"><label for="run-m">Time (minutes)</label><div class="ctl"><button data-runstep="mins" data-d="-1" aria-label="Less">−</button><input id="run-m" class="num" inputmode="numeric" value="'+esc(R.mins)+'" data-run="mins" placeholder="30"><button data-runstep="mins" data-d="1" aria-label="More">+</button></div></div>'+
-    '<div class="step"><label for="run-k">Distance (km)</label><div class="ctl"><button data-runstep="km" data-d="-0.5" aria-label="Less">−</button><input id="run-k" class="num" inputmode="decimal" value="'+esc(R.km)+'" data-run="km" placeholder="5"><button data-runstep="km" data-d="0.5" aria-label="More">+</button></div></div></div>'+
+    '<div class="steppers"><div class="step"><label for="run-m">Minutes</label><div class="ctl"><button data-runstep="mins" data-d="-1" aria-label="One minute less">−</button><input id="run-m" class="num" inputmode="numeric" value="'+esc(R.mins)+'" data-run="mins" placeholder="30"><button data-runstep="mins" data-d="1" aria-label="One minute more">+</button></div></div>'+
+    '<div class="step"><label for="run-s">Seconds</label><div class="ctl"><button data-runstep="secs" data-d="-5" aria-label="5 seconds less">−</button><input id="run-s" class="num" inputmode="numeric" value="'+esc(R.secs||"")+'" data-run="secs" placeholder="0"><button data-runstep="secs" data-d="5" aria-label="5 seconds more">+</button></div></div></div>'+
+    '<div class="steppers one"><div class="step"><label for="run-k">Distance (km)</label><div class="ctl"><button data-runstep="km" data-d="-0.5" aria-label="Less">−</button><input id="run-k" class="num" inputmode="decimal" value="'+esc(R.km)+'" data-run="km" placeholder="5"><button data-runstep="km" data-d="0.5" aria-label="More">+</button></div></div></div>'+
     '<div class="runlive" id="runLive">'+runLive()+'</div>'+
     '<button class="btn wide" data-act="saverun">'+(R.edit?"Save changes":"Save run")+'</button><p class="msg">'+esc(R.msg||"")+'</p>'+
     '<button class="link" data-act="cancelrun" style="display:block;margin:6px auto 0">Cancel</button></section>';
   return h;
 }
-function runLive(){const R=runForm,m=parseFloat(R.mins),k=parseFloat(String(R.km).replace(",","."));
+const runTotalMins=R=>(parseInt(R.mins,10)||0)+Math.min(59,parseInt(R.secs,10)||0)/60;
+const runTime=mins=>{const t=Math.round(mins*60),h=Math.floor(t/3600),m=Math.floor(t%3600/60),s2=t%60;return h?h+"h "+m+"m"+(s2?" "+s2+"s":""):m+"m"+(s2?" "+s2+"s":"")};
+function runLive(){const R=runForm,m=runTotalMins(R),k=parseFloat(String(R.km).replace(",","."));
   return '<span><small>Avg pace</small><b class="num">'+paceStr(m,k)+'</b><small>min/km</small></span><span><small>Speed</small><b class="num">'+(m>0&&k>0?(Math.round(k/(m/60)*10)/10):"–")+'</b><small>km/h</small></span>'}
 function saveRun(){
-  const R=runForm,m=Math.round(parseFloat(R.mins)),k=Math.round(parseFloat(String(R.km).replace(",","."))*100)/100;
-  if(!(m>=1&&m<=1440)){R.msg="Enter how many minutes you ran.";render();return}
+  const R=runForm,secIn=parseInt(R.secs,10)||0,k=Math.round(parseFloat(String(R.km).replace(",","."))*100)/100;
+  if(secIn>59){R.msg="Seconds go up to 59. Add the extra minute to Minutes.";render();return}
+  const m=Math.round(runTotalMins(R)*60)/60;
+  if(!(m>=0.25&&m<=1440)){R.msg="Enter how long you ran (minutes and seconds).";render();return}
   if(!(k>0&&k<=300)){R.msg="Enter the distance in km, e.g. 5 or 3.2.";render();return}
   const today=dkey(new Date());let start;
   if(R.edit){const o=S.workouts.find(x=>x.id===R.edit);const t=new Date(o&&o.start||parse(R.date).setHours(7,0,0,0)),d=parse(R.date);d.setHours(t.getHours(),t.getMinutes(),0,0);start=+d}
@@ -224,7 +230,7 @@ function saveRun(){
   S.workouts=S.workouts.filter(x=>x.id!==id).concat([w]);markUp(id);markState();
   const won=R.edit?[]:newTrophies(troBefore,trophyState().earned);
   runForm=null;logDate=null;openId=id;goRootHome();window.scrollTo(0,0);
-  toast((R.edit?"Run updated: ":"Run saved: ")+kmStr(k)+" km in "+m+" min · "+paceStr(m,k)+" /km",null);
+  toast((R.edit?"Run updated: ":"Run saved: ")+kmStr(k)+" km in "+runTime(m)+" · "+paceStr(m,k)+" /km",null);
   const newPrs=R.edit?[]:runPrEvents().filter(x=>x.wid===id);
   if(newPrs.length)setTimeout(()=>toast("New PR: "+newPrs.map(x=>x.name+" "+x.disp).join(" · "),null),2600);
   if(won.length)setTimeout(()=>toast("Trophy unlocked: "+won.map(t=>t.name).join(", "),null),newPrs.length?5200:2600);
@@ -440,7 +446,7 @@ function runningCard(cur){
   const inP=all.filter(w=>keyOf(w)===cur),km=inP.reduce((a,w)=>a+w.run.km,0),mins=inP.reduce((a,w)=>a+w.run.mins,0);
   const longest=all.reduce((m,w)=>w.run.km>m.run.km?w:m,all[0]),okP=all.filter(w=>w.run.km>=1),fastest=okP.length?okP.reduce((m,w)=>w.run.mins/w.run.km<m.run.mins/m.run.km?w:m,okP[0]):null;
   return '<section class="card"><h3>Running <small class="mute">· '+(period==="week"?"this week":"this month")+'</small></h3><div class="tiles">'+
-    tile("Distance",kmStr(km),'<em>km</em>')+tile("Runs",inP.length)+tile("Time",mins,'<em>min</em>')+tile("Avg pace",paceStr(mins,km),'<em>min/km</em>')+'</div>'+
+    tile("Distance",kmStr(km),'<em>km</em>')+tile("Runs",inP.length)+tile("Time",Math.round(mins),'<em>min</em>')+tile("Avg pace",paceStr(mins,km),'<em>min/km</em>')+'</div>'+
     '<div class="runbest"><span><small>Longest run</small><b class="num">'+kmStr(longest.run.km)+' km</b><small>'+short(longest.date)+'</small></span>'+
     (fastest?'<span><small>Fastest pace</small><b class="num">'+paceStr(fastest.run.mins,fastest.run.km)+' /km</b><small>'+kmStr(fastest.run.km)+' km · '+short(fastest.date)+'</small></span>':'')+
     [[5,"Fastest 5K"],[10,"Fastest 10K"]].map(([d,l])=>{const c=all.filter(w=>w.run.km>=d);if(!c.length)return"";const bw=c.reduce((m,w)=>w.run.mins/w.run.km<m.run.mins/m.run.km?w:m,c[0]);return '<span><small>'+l+'</small><b class="num">'+mmss(bw.run.mins/bw.run.km*d)+'</b><small>'+short(bw.date)+'</small></span>'}).join("")+
@@ -685,7 +691,7 @@ function viewHome(){
     h+='<section class="card act'+(open?' open':'')+'"><button class="wk" data-open="'+w.id+'" aria-expanded="'+open+'">'+
       '<span class="act-h">'+avHtml(isGuest()?"G":(user.name||user.email),myPhoto(),"sm")+'<span><b>'+esc(firstName()||"You")+'</b><small>'+relDay(w.date)+'</small></span></span>'+
       '<span class="act-t">'+esc(title)+'</span>'+
-      (isRun(w)?'<span class="act-s"><span><small>Distance</small><b class="num">'+kmStr(runKm(w))+' km</b></span><span><small>Time</small><b class="num">'+runMins(w)+' min</b></span><span><small>Pace</small><b class="num">'+paceStr(runMins(w),runKm(w))+' /km</b></span></span>':
+      (isRun(w)?'<span class="act-s"><span><small>Distance</small><b class="num">'+kmStr(runKm(w))+' km</b></span><span><small>Time</small><b class="num">'+runTime(runMins(w))+'</b></span><span><small>Pace</small><b class="num">'+paceStr(runMins(w),runKm(w))+' /km</b></span></span>':
       '<span class="act-s"><span><small>Time</small><b class="num">'+(mins?mins+' min':'–')+'</b></span><span><small>Sets</small><b class="num">'+allSets(w).length+'</b></span><span><small>Volume</small><b class="num">'+fmt(volOf(w))+' kg</b></span>'+(prs.length?'<span class="hot"><small>PRs</small><b class="num">'+prs.length+'</b></span>':'')+'</span>')+
       (isRun(w)&&prs.length?'<span class="act-x">'+runPrEvents().filter(x=>x.wid===w.id).map(x=>'<span><i>'+esc(x.name)+' <em class="prb">PR</em></i><b class="num">'+esc(x.disp)+'</b></span>').join("")+'</span>':'')+
       '<span class="act-x">'+w.ex.slice(0,open?99:3).map(e=>{const t=e.sets.reduce((m,s)=>s.w>m.w||(s.w===m.w&&s.r>m.r)?s:m,e.sets[0]);
@@ -1332,9 +1338,9 @@ function bothDaysIn(ym){const out=[];for(let i=1;i<=31;i++){const k=ym+"-"+pad(i
 function runDaysIn(ym){const out=[];for(let i=1;i<=31;i++){const k=ym+"-"+pad(i);if(S.workouts.some(x=>x.date===k)&&dayAct(k)==="run")out.push(i)}return out}
 function runSpec(w){const d=shareDataFor(w),k=w.run.km,m=w.run.mins,tod=timeOfDay(w);
   const rp=runPrEvents().filter(x=>x.wid===w.id);
-  return{pairs:[["Distance",kmStr(k)+" km"],["Pace",paceStr(m,k)+" /km"]].concat(rp.length?[["PRs",rp.map(x=>x.name.replace("Fastest ","").replace("Longest run","Longest")).join(" · ")]]:[]).concat([["Time",(m>=60?Math.floor(m/60)+"h "+(m%60)+"m":m+"m")],["Speed",(Math.round(k/(m/60)*10)/10)+" km/h"],["Streak",pl(d.streak||0,"week")]]),
+  return{pairs:[["Distance",kmStr(k)+" km"],["Pace",paceStr(m,k)+" /km"]].concat(rp.length?[["PRs",rp.map(x=>x.name.replace("Fastest ","").replace("Longest run","Longest")).join(" · ")]]:[]).concat([["Time",runTime(m)],["Speed",(Math.round(k/(m/60)*10)/10)+" km/h"],["Streak",pl(d.streak||0,"week")]]),
     photo:PH[w.id]||"",dateLabel:long(w.date).toUpperCase(),kicker:((tod?tod+" ":"")+"RUN").toUpperCase(),h:{red:["RAN IT.","OWNED IT."],iron:["MILES","EARNED."],chalk:["RUN","DONE."]}[curTheme()],
-    stats:[["DISTANCE",kmStr(k),"km",true],["TIME",String(m),"min"],["PACE",paceStr(m,k),"/km"],["SPEED",String(Math.round(k/(m/60)*10)/10),"km/h"]],
+    stats:[["DISTANCE",kmStr(k),"km",true],["TIME",mmss(m),""],["PACE",paceStr(m,k),"/km"],["SPEED",String(Math.round(k/(m/60)*10)/10),"km/h"]],
     ym:monthOf(w.date),cal:d.cal,runDays:runDaysIn(monthOf(w.date)),bothDays:bothDaysIn(monthOf(w.date)),mark:[+w.date.slice(8)],streak:d.streak,monthDays:d.monthDays,
     rows:runPrEvents().filter(x=>x.wid===w.id).map(x=>({name:x.name,right:x.disp,badge:"PR"})).concat(d.trophies.map(t=>({name:t.name,right:"",badge:"TROPHY"})))}}
 function workoutSpec(d){
@@ -1575,8 +1581,8 @@ app.addEventListener("click",e=>{
   if(d.tabGo){go(d.tabGo);if(d.scroll)setTimeout(()=>{const el=document.getElementById(d.scroll);if(el)el.scrollIntoView({block:"start",behavior:"smooth"})},50);return}
   if(d.trocat){trophyCat=d.trocat;render();return}
   if(d.rundate&&runForm){runForm.date=d.rundate;render();return}
-  if(d.runstep&&runForm){const k=d.runstep,v=parseFloat(String(runForm[k]).replace(",","."))||0,n=Math.max(0,Math.round((v+parseFloat(d.d))*100)/100);runForm[k]=k==="mins"?String(Math.round(n)):String(n);
-    const inp=document.getElementById(k==="mins"?"run-m":"run-k");if(inp)inp.value=runForm[k];const lv=document.getElementById("runLive");if(lv)lv.innerHTML=runLive();return}
+  if(d.runstep&&runForm){const k=d.runstep,v=parseFloat(String(runForm[k]).replace(",","."))||0,n=Math.max(0,Math.round((v+parseFloat(d.d))*100)/100);runForm[k]=k==="mins"?String(Math.round(n)):k==="secs"?String(Math.min(55,Math.round(n))):String(n);
+    const inp=document.getElementById(k==="mins"?"run-m":k==="secs"?"run-s":"run-k");if(inp)inp.value=runForm[k];const lv=document.getElementById("runLive");if(lv)lv.innerHTML=runLive();return}
   if(d.sharew){shareWorkout(d.sharew);return}
   if(d.tromore){troOpen[d.tromore]=!troOpen[d.tromore];render();if(!troOpen[d.tromore]){const el=b.closest(".tro-cat");if(el)el.scrollIntoView({block:"nearest"})}return}
   if(d.pick){pickPart=d.pick;render();return}

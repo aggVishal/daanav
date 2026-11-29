@@ -914,3 +914,4 @@ select{min-height:50px;border-radius:14px;border:2px solid var(--line);backgroun
 .themeprev .tp{aspect-ratio:1;border-radius:12px;display:grid;place-items:center;box-shadow:0 0 0 1px var(--line);padding:0}
 .themeprev .tp.on{box-shadow:0 0 0 3px var(--accent)}
 [data-theme=chalk] .themeprev .tp.on{box-shadow:0 0 0 3px #0B0B0B}
+.steppers.one{grid-template-columns:1fr;margin-top:10px}

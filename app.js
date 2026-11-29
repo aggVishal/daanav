@@ -4,7 +4,7 @@ const LAST="daanav-last-user",GUEST="daanav-guest";
 let authOpen=false;
 const isGuest=()=>!!(user&&user.guest);
 function guestFlag(){try{return localStorage.getItem(GUEST)==="1"}catch(e){return false}}
-function enterGuest(keepTab){try{localStorage.setItem(GUEST,"1")}catch(e){}user={id:"guest",guest:true,name:"",email:"",providers:[]};authOpen=false;authMsg="";if(keepTab!==true)tab="home";loadCache();setSync("idle");render();window.scrollTo(0,0)}
+function enterGuest(keepTab){try{localStorage.setItem(GUEST,"1");if(!localStorage.getItem(GUEST+"-since"))localStorage.setItem(GUEST+"-since",dkey(new Date()))}catch(e){}user={id:"guest",guest:true,name:"",email:"",providers:[]};authOpen=false;authMsg="";if(keepTab!==true)tab="home";loadCache();setSync("idle");render();window.scrollTo(0,0)}
 const LIB={
   Chest:["Bench press","Incline bench press","Dumbbell bench press","Incline dumbbell press","Machine chest press","Chest fly (machine)","Cable crossover","Dumbbell pullover","Push-ups","Dips"],
   Back:["Deadlift","Pull-ups","Lat pulldown","Barbell row","Seated cable row","Dumbbell row","T-bar row","Face pull"],
@@ -192,7 +192,7 @@ let runForm=null;
 function openRunForm(w){
   const today=dkey(new Date());
   const tsec=w?Math.round(w.run.mins*60):0;
-  runForm=w?{edit:w.id,date:w.date,mins:String(Math.floor(tsec/60)),secs:String(tsec%60),km:String(w.run.km),msg:""}:{date:logDate&&logDate<today?logDate:today,mins:"",secs:"",km:"",msg:""};
+  runForm=w?{edit:w.id,orig:w.date,date:w.date,mins:String(Math.floor(tsec/60)),secs:String(tsec%60),km:String(w.run.km),msg:""}:{date:logDate&&logDate<today&&!beforeJoin(logDate)?logDate:today,mins:"",secs:"",km:"",msg:""};
   if(S.active&&!w){toast("Finish or discard your current workout first.",null);runForm=null;return}
   navPush({ex:1});go("workout",true);render();window.scrollTo(0,0);
 }
@@ -200,8 +200,8 @@ function viewRunForm(){
   const R=runForm,today=dkey(new Date()),yest=dkey(new Date(Date.now()-864e5)),m=parseFloat(R.mins),k=parseFloat(String(R.km).replace(",","."));
   setHead(R.edit?"Editing run":(R.date===today?"Today":long(R.date)),R.edit?"Update your run":"Log a run");
   let h='<section class="card datecard"><h3>Run date</h3><div class="chips">'+
-    '<button class="chip'+(R.date===today?" on":"")+'" data-rundate="'+today+'">Today</button><button class="chip'+(R.date===yest?" on":"")+'" data-rundate="'+yest+'">Yesterday</button>'+
-    '<button class="chip datepick'+(R.date!==today&&R.date!==yest?" on":"")+'" data-act="pickdate" data-for="run"><span>'+(R.date!==today&&R.date!==yest?esc(short(R.date)):"Earlier date")+'</span></button></div></section>';
+    '<button class="chip'+(R.date===today?" on":"")+'" data-rundate="'+today+'">Today</button>'+(beforeJoin(yest,R.edit&&R.orig)?'':'<button class="chip'+(R.date===yest?" on":"")+'" data-rundate="'+yest+'">Yesterday</button>'+
+    '<button class="chip datepick'+(R.date!==today&&R.date!==yest?" on":"")+'" data-act="pickdate" data-for="run"><span>'+(R.date!==today&&R.date!==yest?esc(short(R.date)):"Earlier date")+'</span></button>')+'</div>'+(beforeJoin(yest,R.edit&&R.orig)?'<p class="pastnote">You joined today, so runs start from today.</p>':'')+'</section>';
   h+='<section class="card runcard"><div class="runic">'+actIcon("run")+'</div><h2>How was your run?</h2>'+
     '<div class="steppers"><div class="step"><label for="run-m">Minutes</label><div class="ctl"><button data-runstep="mins" data-d="-1" aria-label="One minute less">−</button><input id="run-m" class="num" inputmode="numeric" value="'+esc(R.mins)+'" data-run="mins" placeholder="30"><button data-runstep="mins" data-d="1" aria-label="One minute more">+</button></div></div>'+
     '<div class="step"><label for="run-s">Seconds</label><div class="ctl"><button data-runstep="secs" data-d="-5" aria-label="5 seconds less">−</button><input id="run-s" class="num" inputmode="numeric" value="'+esc(R.secs||"")+'" data-run="secs" placeholder="0"><button data-runstep="secs" data-d="5" aria-label="5 seconds more">+</button></div></div></div>'+
@@ -222,6 +222,7 @@ function saveRun(){
   const m=Math.round(runTotalMins(R)*60)/60;
   if(!(m>=0.25&&m<=1440)){R.msg="Enter how long you ran (minutes and seconds).";render();return}
   if(!(k>0&&k<=300)){R.msg="Enter the distance in km, e.g. 5 or 3.2.";render();return}
+  if(beforeJoin(R.date,R.edit&&R.orig)){R.msg=joinMsg();render();return}
   const today=dkey(new Date());let start;
   if(R.edit){const o=S.workouts.find(x=>x.id===R.edit);const t=new Date(o&&o.start||parse(R.date).setHours(7,0,0,0)),d=parse(R.date);d.setHours(t.getHours(),t.getMinutes(),0,0);start=+d}
   else start=R.date===today?Date.now()-m*60000:parse(R.date).setHours(7,0,0,0);
@@ -246,8 +247,8 @@ function viewWorkout(){
     const wk=weekOf(today),ws=S.workouts.filter(w=>weekOf(w.date)===wk);
     const dateCard='<section class="card datecard"><h3>Workout date</h3><div class="chips" role="radiogroup" aria-label="Workout date">'+
       '<button class="chip'+(!ld?" on":"")+'" role="radio" aria-checked="'+!ld+'" data-logdate="today">Today</button>'+
-      '<button class="chip'+(ld===yest?" on":"")+'" role="radio" aria-checked="'+(ld===yest)+'" data-logdate="'+yest+'">Yesterday</button>'+
-      '<button class="chip datepick'+(ld&&ld!==yest?" on":"")+'" data-act="pickdate" data-for="log" aria-haspopup="dialog"><span>'+(ld&&ld!==yest?esc(short(ld)):"Earlier date")+'</span></button></div>'+
+      (beforeJoin(yest)?'':'<button class="chip'+(ld===yest?" on":"")+'" role="radio" aria-checked="'+(ld===yest)+'" data-logdate="'+yest+'">Yesterday</button>'+
+      '<button class="chip datepick'+(ld&&ld!==yest?" on":"")+'" data-act="pickdate" data-for="log" aria-haspopup="dialog"><span>'+(ld&&ld!==yest?esc(short(ld)):"Earlier date")+'</span></button>')+'</div>'+
       (ld?'<p class="pastnote">Logging for <b>'+esc(long(ld))+'</b>.</p><div class="durrow"><label for="pastMinsIn">How long was it?</label><span><input type="number" id="pastMinsIn" inputmode="numeric" min="5" max="300" step="5" value="'+pastMins+'"> min</span></div>':'')+'</section>';
     const runBtn='<button class="card runbtn" data-act="runform"><span class="pbi" aria-hidden="true">'+actIcon("run")+'</span><span class="pbt"><b>Log a run</b><small>Enter your time and distance</small></span><span class="go" aria-hidden="true">›</span></button>';
     return (gender()?'':genderCard())+(user.name||isGuest()?'':nameCard(true))+dateCard+runBtn+'<section class="card"><h2>Pick a body part</h2><p class="sub">You can add more body parts once you’ve started.</p><div class="parts">'+
@@ -1050,7 +1051,7 @@ function go(t,noPush){
   }tab=t;render();window.scrollTo(0,0);app.classList.remove("enter");void app.offsetWidth;app.classList.add("enter");clearTimeout(go.t);go.t=setTimeout(()=>app.classList.remove("enter"),700)}
 const liveMins=A=>A.manual?A.mins:Math.max(1,Math.round((Date.now()-A.start)/60000));
 function startWorkout(p){
-  const today=dkey(new Date()),past=logDate&&logDate<today?logDate:null;
+  const today=dkey(new Date()),past=logDate&&logDate<today&&!beforeJoin(logDate)?logDate:null;
   S.active=past?{id:uid(),date:past,start:parse(past).setHours(18,0,0,0),past:true,mins:Math.max(5,Math.min(300,pastMins||60)),parts:[p],ex:[],cur:null}
     :{id:uid(),date:today,start:Date.now(),parts:[p],ex:[],cur:null};
   logDate=null;pickPart=p;showAllParts=false;markState();render();window.scrollTo(0,0);
@@ -1060,7 +1061,7 @@ function editWorkout(wid){
   if(isRun(w)){openRunForm(w);return}
   if(S.active){toast(S.active.edit?"You’re already editing a workout.":"Finish or discard your current workout first.",null);go("workout");return}
   const mins=w.start&&w.end&&w.end>w.start?Math.round((w.end-w.start)/60000):60;
-  S.active={id:w.id,edit:w.id,date:w.date,start:w.start||parse(w.date).setHours(18,0,0,0),past:true,mins:Math.max(5,Math.min(300,mins)),parts:w.parts.slice(),ex:JSON.parse(JSON.stringify(w.ex)),cur:null};
+  S.active={id:w.id,edit:w.id,orig:w.date,date:w.date,start:w.start||parse(w.date).setHours(18,0,0,0),past:true,mins:Math.max(5,Math.min(300,mins)),parts:w.parts.slice(),ex:JSON.parse(JSON.stringify(w.ex)),cur:null};
   pickPart=w.parts[0];showAllParts=false;editSet=null;markState();go("workout");window.scrollTo(0,0);
 }
 function openEx(name,part){
@@ -1128,7 +1129,7 @@ document.getElementById("dpick").addEventListener("click",e=>{
 /* ---------- Date picker (in-app, same on every phone and laptop) ---------- */
 let dp=null;
 function setActDate(v){
-  const today=dkey(new Date()),A=S.active;if(!A||!/^\d{4}-\d{2}-\d{2}$/.test(v)||v>today)return;
+  const today=dkey(new Date()),A=S.active;if(!A||!/^\d{4}-\d{2}-\d{2}$/.test(v)||v>today||beforeJoin(v,A.edit&&A.orig))return;
   if(A.edit){const t=new Date(A.start||Date.now()),d=parse(v);d.setHours(t.getHours(),t.getMinutes(),0,0);A.date=v;A.start=+d;markState();return}
   if(v===today){if(A.past){A.past=false;delete A.mins;A.start=Date.now()}A.date=today}
   else{A.date=v;A.past=true;A.mins=A.mins||60;A.start=parse(v).setHours(18,0,0,0)}
@@ -1137,20 +1138,22 @@ function setActDate(v){
 function openDatePicker(forWhat){
   const today=dkey(new Date()),y=new Date();y.setDate(y.getDate()-1);
   const max=forWhat==="log"?dkey(y):today,sel=forWhat==="log"?(logDate||""):forWhat==="run"?(runForm&&runForm.date||today):(S.active&&S.active.date||today);
-  dp={for:forWhat,max,sel,ym:(sel||max).slice(0,7)};
+  const min=minDate(forWhat==="act"?S.active&&S.active.edit&&S.active.orig:forWhat==="run"?runForm&&runForm.edit&&runForm.orig:"")||"";
+  if(min&&max<min){toast(joinMsg(),null);return}
+  dp={for:forWhat,max,min,sel,ym:(sel&&sel>=min?sel:max).slice(0,7)};
   document.getElementById("dpick").hidden=false;navPush({ov:"dpick"});drawDatePicker();
 }
 function drawDatePicker(){
   const el=document.getElementById("dpick");if(!dp)return;
   const[y,m]=dp.ym.split("-").map(Number),lead=(new Date(y,m-1,1).getDay()+6)%7,n=new Date(y,m,0).getDate(),t=trainedDays(),today=dkey(new Date());
-  const maxYm=dp.max.slice(0,7),minYm="2015-01";
+  const maxYm=dp.max.slice(0,7),minYm=dp.min?dp.min.slice(0,7):"2015-01";
   let g='';for(let i=0;i<lead;i++)g+='<span class="pad"></span>';
-  for(let d=1;d<=n;d++){const k=dp.ym+"-"+pad(d),dis=k>dp.max;
+  for(let d=1;d<=n;d++){const k=dp.ym+"-"+pad(d),dis=k>dp.max||(dp.min&&k<dp.min);
     g+='<button type="button" class="'+[t.has(k)?"has":"",k===dp.sel?"sel":"",k===today?"today":""].join(" ").trim()+'"'+(dis?' disabled':' data-dpday="'+k+'"')+' aria-label="'+esc(long(k))+(t.has(k)?", has a workout":"")+'">'+d+'</button>'}
   el.innerHTML='<div class="dp-card" role="dialog" aria-modal="true" aria-label="Pick the workout date"><h3>'+(dp.for==="log"?"Which day did you train?":"Change workout date")+'</h3>'+
     '<div class="calnav"><button type="button" data-dpm="-1" aria-label="Previous month"'+(dp.ym<=minYm?" disabled":"")+'>‹</button><b>'+esc(monthName(dp.ym))+'</b><button type="button" data-dpm="1" aria-label="Next month"'+(dp.ym>=maxYm?" disabled":"")+'>›</button></div>'+
     '<div class="cal dp">'+["M","T","W","T","F","S","S"].map(l=>'<b aria-hidden="true">'+l+'</b>').join("")+g+'</div>'+
-    '<p class="sub dp-key"><span class="dot"></span> days you already logged</p>'+
+    '<p class="sub dp-key"><span class="dot"></span> days you already logged</p>'+(dp.min&&dp.min===joinDate()?'<p class="sub dp-key">You joined on '+esc(long(dp.min))+'.</p>':'')+
     '<button type="button" class="btn ghost wide" data-dpclose="1">Cancel</button></div>';
 }
 function closeDatePicker(fromPop){const el=document.getElementById("dpick");if(el.hidden)return;crop=null;if(fromPop!==true)navPopIf("ov","dpick");el.hidden=true;el.innerHTML="";dp=null}
@@ -1575,14 +1578,14 @@ app.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   const d=b.dataset,A=S.active;
   if(d.auth){if(d.auth==="signin")navPopIf("auth",authMode);else if(authMode==="signin")navPush({auth:d.auth});else navReplace(Object.assign({},navState(),{auth:d.auth}));authMode=d.auth;authMsg="";render();return}
-  if(d.logdate){logDate=d.logdate==="today"?null:d.logdate;render();return}
+  if(d.logdate){if(d.logdate!=="today"&&beforeJoin(d.logdate)){toast(joinMsg(),null);return}logDate=d.logdate==="today"?null:d.logdate;render();return}
   if(d.zoom){const A2=S.active;if(A2&&A2.ex[A2.cur])openZoom(A2.ex[A2.cur].name,A2.ex[A2.cur].part);return}
   if(d.themepick){applyTheme(d.themepick);S.profile=Object.assign({},S.profile,{theme:d.themepick});markState();render();return}
   if(d.start){startWorkout(d.start);return}
   if(d.tabGo){go(d.tabGo);if(d.scroll)setTimeout(()=>{const el=document.getElementById(d.scroll);if(el)el.scrollIntoView({block:"start",behavior:"smooth"})},50);return}
   if(d.trocat){trophyCat=d.trocat;render();return}
   if(d.applycoupon){applyCoupon(d.applycoupon);return}
-  if(d.rundate&&runForm){runForm.date=d.rundate;render();return}
+  if(d.rundate&&runForm){if(beforeJoin(d.rundate,runForm.edit&&runForm.orig)){toast(joinMsg(),null);return}runForm.date=d.rundate;render();return}
   if(d.runstep&&runForm){const k=d.runstep,v=parseFloat(String(runForm[k]).replace(",","."))||0,n=Math.max(0,Math.round((v+parseFloat(d.d))*100)/100);runForm[k]=k==="mins"?String(Math.round(n)):k==="secs"?String(Math.min(55,Math.round(n))):String(Math.round(n*100)/100);
     const inp=document.getElementById(k==="mins"?"run-m":k==="secs"?"run-s":"run-k");if(inp)inp.value=runForm[k];const lv=document.getElementById("runLive");if(lv)lv.innerHTML=runLive();return}
   if(d.sharew){shareWorkout(d.sharew);return}
@@ -1639,6 +1642,7 @@ app.addEventListener("click",e=>{
     case"guestexit":leaveGuest();break;
     case"logpast":
       if(S.active){go("workout");toast("Finish or discard your current workout first",null);break}
+      if(beforeJoin(dkey(new Date(Date.now()-864e5)))){toast(joinMsg(),null);break}
       logDate=dkey(new Date(Date.now()-864e5));go("workout");break;
     case"google":googleSignIn();break;
 
@@ -1699,8 +1703,8 @@ function mergeGuest(){
 function handleSession(u){
   ready=true;
   if(!u){if(isGuest()){render();return}if(guestFlag()){enterGuest(true);return}if(user){user=null;S=blank()}render();return}
-  if(user&&user.id===u.id){if(!user.providers||!user.providers.length){user.providers=u.providers||[];user.phone=u.phone||user.phone}user.emailVerified=user.emailVerified||!!u.verified;return}
-  user={id:u.id,email:u.email||"",name:u.name||pendingName||"",phone:u.phone||"",providers:u.providers||[],emailVerified:!!u.verified,photoURL:u.photoURL||""};pendingName="";
+  if(user&&user.id===u.id){if(!user.created&&u.created)user.created=u.created;if(!user.providers||!user.providers.length){user.providers=u.providers||[];user.phone=u.phone||user.phone}user.emailVerified=user.emailVerified||!!u.verified;return}
+  user={id:u.id,email:u.email||"",name:u.name||pendingName||"",phone:u.phone||"",providers:u.providers||[],emailVerified:!!u.verified,photoURL:u.photoURL||"",created:u.created||""};pendingName="";
   authOpen=false;
   saveLast();
   loadCache();mergeGuest();
@@ -1720,6 +1724,17 @@ async function lbCleanup(){
 /* ---------- App config: pricing, offers, coupons, referrals (edited in Admin) ---------- */
 const ADMIN_EMAIL="aggarwalvishal904@gmail.com";
 const isAdmin=()=>!!(user&&!user.guest&&String(user.email||"").toLowerCase()===ADMIN_EMAIL);
+/* Past workouts and runs can't be logged before the day you joined (admin is exempt).
+   A date that's already saved earlier than that (e.g. merged from guest mode) stays allowed while editing it. */
+function joinDate(){
+  if(!user||isAdmin())return"";
+  if(user.guest){let g="";try{g=localStorage.getItem(GUEST+"-since")||""}catch(e){}
+    if(!g){g=dkey(new Date());for(const w of S.workouts)if(w.date<g)g=w.date;try{localStorage.setItem(GUEST+"-since",g)}catch(e){}}return g}
+  const t=Date.parse(user.created||"");return isNaN(t)?"":dkey(new Date(t));
+}
+const minDate=cur=>{const j=joinDate();return cur&&j&&cur<j?cur:j};
+const beforeJoin=(k,cur)=>{const m=minDate(cur);return!!(m&&k<m)};
+const joinMsg=()=>"You can log workouts from the day you joined ("+short(joinDate())+").";
 const CONF_KEY="daanav-conf",REF_KEY="daanav-ref";
 const CUR_SYM={INR:"₹",USD:"$",EUR:"€",GBP:"£"};
 function defConf(){return{

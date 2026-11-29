@@ -211,6 +211,10 @@ function setHead(k,t){document.getElementById("kicker").textContent=k;document.g
 /* ---------- Workout ---------- */
 /* ---------- Running (logged by hand: minutes + km) ---------- */
 const isRun=w=>!!w&&w.type==="run"&&w.run;
+/* Durations: under an hour → "45 min"; an hour or more → "1h 15m" (or "2h"). */
+const hm=m=>{m=Math.round(+m||0);if(m<60)return m+" min";const h=Math.floor(m/60),r=m%60;return h+"h"+(r?" "+r+"m":"")};
+const hmParts=m=>{m=Math.round(+m||0);if(m<60)return[String(m),"min"];const h=Math.floor(m/60),r=m%60;return r?[h+"h "+r,"m"]:[String(h),"h"]};
+const hmNote=m=>'<em class="hm" aria-live="polite">'+(+m>=60?"= "+hm(m):"")+'</em>';
 const runMins=w=>isRun(w)?w.run.mins:0,runKm=w=>isRun(w)?w.run.km:0;
 function paceStr(mins,km){if(!(km>0)||!(mins>0))return"–";const p=mins/km,m=Math.floor(p),sec=Math.round((p-m)*60);return (sec===60?(m+1)+":00":m+":"+String(sec).padStart(2,"0"))}
 const kmStr=k=>(Math.round(k*100)/100).toLocaleString("en-IN",{maximumFractionDigits:2});
@@ -319,7 +323,7 @@ function viewWorkout(){
       '<button class="chip'+(!ld?" on":"")+'" role="radio" aria-checked="'+!ld+'" data-logdate="today">Today</button>'+
       (beforeJoin(yest)?'':'<button class="chip'+(ld===yest?" on":"")+'" role="radio" aria-checked="'+(ld===yest)+'" data-logdate="'+yest+'">Yesterday</button>'+
       '<button class="chip datepick'+(ld&&ld!==yest?" on":"")+'" data-act="pickdate" data-for="log" aria-haspopup="dialog"><span>'+(ld&&ld!==yest?esc(short(ld)):"Earlier date")+'</span></button>')+'</div>'+
-      (ld?'<p class="pastnote">Logging for <b>'+esc(long(ld))+'</b>.</p><div class="durrow"><label for="pastMinsIn">How long was it?</label><span><input type="number" id="pastMinsIn" inputmode="numeric" min="5" max="300" step="5" value="'+pastMins+'"> min</span></div>':'')+'</section>';
+      (ld?'<p class="pastnote">Logging for <b>'+esc(long(ld))+'</b>.</p><div class="durrow"><label for="pastMinsIn">How long was it?</label><span><input type="number" id="pastMinsIn" inputmode="numeric" min="5" max="300" step="5" value="'+pastMins+'" data-hm="1"> min'+hmNote(pastMins)+'</span></div>':'')+'</section>';
     const runBtn='<button class="card runbtn" data-act="runform"><span class="pbi" aria-hidden="true">'+actIcon("run")+'</span><span class="pbt"><b>Log a run</b><small>Enter your time and distance</small></span><span class="go" aria-hidden="true">›</span></button>';
     const stBtn='<button class="card runbtn" data-act="stretchform"><span class="pbi" aria-hidden="true">'+actIcon("stretch")+'</span><span class="pbt"><b>Log stretching</b><small>Enter the time and what you stretched</small></span><span class="go" aria-hidden="true">›</span></button>';
     return (gender()?'':genderCard())+(user.name||isGuest()?'':nameCard(true))+dateCard+'<div class="actbtns">'+runBtn+stBtn+'</div>'+'<section class="card"><h2>Pick a body part</h2><p class="sub">You can add more body parts once you’ve started.</p><div class="parts">'+
@@ -333,8 +337,8 @@ function viewWorkout(){
   const first=!A.ex.some(e=>e.sets.length);
   const todayK=dkey(new Date());
   let h='<section class="card datecard"><div class="daterow"><h3>Workout date</h3><button class="chip datepick on" data-act="pickdate" data-for="act" aria-haspopup="dialog" aria-label="Change workout date"><span>'+(A.date===todayK?"Today":esc(short(A.date)))+'</span></button></div>'+
-    (A.past?'<div class="durrow"><label for="actMinsIn">How long was it?</label><span><input type="number" id="actMinsIn" inputmode="numeric" min="5" max="300" step="5" value="'+(A.mins||60)+'"> min</span></div>'
-      :'<div class="durrow"><label for="actDurIn">Workout time<small>'+(A.manual?'Set by you':'Started '+new Date(A.start).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+' · counting')+'</small></label><span><input type="number" id="actDurIn" inputmode="numeric" min="1" max="300" step="5" value="'+liveMins(A)+'"> min</span></div>')+'</section>';
+    (A.past?'<div class="durrow"><label for="actMinsIn">How long was it?</label><span><input type="number" id="actMinsIn" inputmode="numeric" min="5" max="300" step="5" value="'+(A.mins||60)+'" data-hm="1"> min'+hmNote(A.mins||60)+'</span></div>'
+      :'<div class="durrow"><label for="actDurIn">Workout time<small>'+(A.manual?'Set by you':'Started '+new Date(A.start).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+' · counting')+'</small></label><span><input type="number" id="actDurIn" inputmode="numeric" min="1" max="300" step="5" value="'+liveMins(A)+'" data-hm="1"> min'+hmNote(liveMins(A))+'</span></div>')+'</section>';
   if(!first){
     h+='<section class="card"><h3>'+(A.edit?"Exercises in this workout":"Done so far")+'</h3>'+(A.edit?'<p class="sub">Tap an exercise to change, add or delete its sets.</p>':'')+'<div class="done-ex">'+A.ex.filter(e=>e.sets.length).map(e=>
       '<div class="done-wrap"><button class="done-row" data-ex="'+esc(e.name)+'" data-part="'+esc(e.part)+'"><span>'+esc(e.name)+'</span><span class="num">'+e.sets.map(s=>wl(s.w,1)+"×"+s.r).join(", ")+'</span><i aria-hidden="true">›</i></button>'+
@@ -527,7 +531,7 @@ function runningCard(cur){
   const inP=all.filter(w=>keyOf(w)===cur),km=inP.reduce((a,w)=>a+w.run.km,0),mins=inP.reduce((a,w)=>a+w.run.mins,0);
   const longest=all.reduce((m,w)=>w.run.km>m.run.km?w:m,all[0]),okP=all.filter(w=>w.run.km>=1),fastest=okP.length?okP.reduce((m,w)=>w.run.mins/w.run.km<m.run.mins/m.run.km?w:m,okP[0]):null;
   return '<section class="card"><h3>Running <small class="mute">· '+(period==="week"?"this week":"this month")+'</small></h3><div class="tiles">'+
-    tile("Distance",kmStr(km),'<em>km</em>')+tile("Runs",inP.length)+tile("Time",Math.round(mins),'<em>min</em>')+tile("Avg pace",paceStr(mins,km),'<em>min/km</em>')+'</div>'+
+    tile("Distance",kmStr(km),'<em>km</em>')+tile("Runs",inP.length)+tile("Time",hmParts(mins)[0],'<em>'+hmParts(mins)[1]+'</em>')+tile("Avg pace",paceStr(mins,km),'<em>min/km</em>')+'</div>'+
     '<div class="runbest"><span><small>Longest run</small><b class="num">'+kmStr(longest.run.km)+' km</b><small>'+short(longest.date)+'</small></span>'+
     (fastest?'<span><small>Fastest pace</small><b class="num">'+paceStr(fastest.run.mins,fastest.run.km)+' /km</b><small>'+kmStr(fastest.run.km)+' km · '+short(fastest.date)+'</small></span>':'')+
     [[5,"Fastest 5K"],[10,"Fastest 10K"]].map(([d,l])=>{const c=all.filter(w=>w.run.km>=d);if(!c.length)return"";const bw=c.reduce((m,w)=>w.run.mins/w.run.km<m.run.mins/m.run.km?w:m,c[0]);return '<span><small>'+l+'</small><b class="num">'+mmss(bw.run.mins/bw.run.km*d)+'</b><small>'+short(bw.date)+'</small></span>'}).join("")+
@@ -778,9 +782,9 @@ function viewHome(){
     h+='<section class="card act'+(open?' open':'')+'"><button class="wk" data-open="'+w.id+'" aria-expanded="'+open+'">'+
       '<span class="act-h">'+avHtml(isGuest()?"G":(user.name||user.email),myPhoto(),"sm")+'<span><b>'+esc(firstName()||"You")+'</b><small>'+relDay(w.date)+'</small></span></span>'+
       '<span class="act-t">'+esc(title)+'</span>'+
-      (isStretch(w)?'<span class="act-s"><span><small>Time</small><b class="num">'+w.stretch.mins+' min</b></span><span><small>Areas</small><b class="num">'+w.stretch.areas.length+'</b></span></span><span class="act-x stx">'+w.stretch.areas.map(a=>'<em>'+esc(a)+'</em>').join("")+'</span>':
+      (isStretch(w)?'<span class="act-s"><span><small>Time</small><b class="num">'+hm(w.stretch.mins)+'</b></span><span><small>Areas</small><b class="num">'+w.stretch.areas.length+'</b></span></span><span class="act-x stx">'+w.stretch.areas.map(a=>'<em>'+esc(a)+'</em>').join("")+'</span>':
       isRun(w)?'<span class="act-s"><span><small>Distance</small><b class="num">'+kmStr(runKm(w))+' km</b></span><span><small>Time</small><b class="num">'+runTime(runMins(w))+'</b></span><span><small>Pace</small><b class="num">'+paceStr(runMins(w),runKm(w))+' /km</b></span></span>':
-      '<span class="act-s"><span><small>Time</small><b class="num">'+(mins?mins+' min':'–')+'</b></span><span><small>Sets</small><b class="num">'+allSets(w).length+'</b></span><span><small>Volume</small><b class="num">'+fmt(volOf(w))+' kg</b></span>'+(prs.length?'<span class="hot"><small>PRs</small><b class="num">'+prs.length+'</b></span>':'')+'</span>')+
+      '<span class="act-s"><span><small>Time</small><b class="num">'+(mins?hm(mins):'–')+'</b></span><span><small>Sets</small><b class="num">'+allSets(w).length+'</b></span><span><small>Volume</small><b class="num">'+fmt(volOf(w))+' kg</b></span>'+(prs.length?'<span class="hot"><small>PRs</small><b class="num">'+prs.length+'</b></span>':'')+'</span>')+
       (isRun(w)&&prs.length?'<span class="act-x">'+runPrEvents().filter(x=>x.wid===w.id).map(x=>'<span><i>'+esc(x.name)+' <em class="prb">PR</em></i><b class="num">'+esc(x.disp)+'</b></span>').join("")+'</span>':'')+
       '<span class="act-x">'+w.ex.slice(0,open?99:3).map(e=>{const t=e.sets.reduce((m,s)=>s.w>m.w||(s.w===m.w&&s.r>m.r)?s:m,e.sets[0]);
         return '<span><i>'+esc(e.name)+(prs.includes(e.name)?' <em class="prb">PR</em>':'')+'</i><b class="num">'+(open?e.sets.map(s=>wl(s.w)+"×"+s.r).join(" · "):pl(e.sets.length,"set")+' · best '+(t.w?wl(t.w):"BW")+'×'+t.r)+'</b></span>'}).join("")+
@@ -1202,7 +1206,7 @@ function askFinish(){
   const quick=!A.past&&!A.manual&&el<10&&sets>=4,def=quick?60:el;
   box.innerHTML='<div class="dp-card dur-card" role="dialog" aria-modal="true" aria-label="Finish workout"><h3>Finish workout?</h3>'+
     '<p class="fin-sum"><b>'+pl(A.ex.length,"exercise")+'</b> · <b>'+pl(sets,"set")+'</b>'+(vol?' · <b>'+fmt(Math.round(vol))+' kg</b>':'')+'</p>'+
-    '<div class="durrow"><label for="durSheetIn">Workout time<small>'+(A.past?long(A.date):'Started '+new Date(A.start).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}))+'</small></label><span><input type="number" id="durSheetIn" inputmode="numeric" min="1" max="300" step="5" value="'+def+'"> min</span></div>'+
+    '<div class="durrow"><label for="durSheetIn">Workout time<small>'+(A.past?long(A.date):'Started '+new Date(A.start).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}))+'</small></label><span><input type="number" id="durSheetIn" inputmode="numeric" min="1" max="300" step="5" value="'+def+'" data-hm="1"> min'+hmNote(def)+'</span></div>'+
     (quick?'<p class="sub fin-note">You logged everything in '+pl(el,"minute")+', so we’ve suggested 60 min. Change it to your real time.</p>':'')+
     '<div class="durpick">'+[30,45,60,75,90].map(m=>'<button type="button" class="chip'+(m===def?" on":"")+'" data-durq="'+m+'">'+m+' min</button>').join("")+'</div>'+
     '<button type="button" class="btn wide" data-durok="1" style="margin-top:12px">Finish & save</button>'+
@@ -1290,7 +1294,7 @@ function showCele(){
   const d=celeData,el=document.getElementById("cele"),t=curTheme(),first=firstName();
   const msgs=[];
   if(d.prs.length)msgs.push((d.prs.length===1?"A new personal record":d.prs.length+" new personal records")+(d.past?" on "+short(d.date):" today")+(first?", "+first:"")+". "+d.prs[0].name+" is up "+kg(d.prs[0].delta)+" kg — that’s real strength.");
-  msgs.push(fmt(d.vol)+" kg moved in "+pl(d.mins,"minute")+". "+["That’s the Daanav in you showing up.","Every plate you add is earned.","Strong work — recover well and come back hungry."][celeRun%3]);
+  msgs.push(fmt(d.vol)+" kg moved in "+(d.mins>=60?hm(d.mins):pl(d.mins,"minute"))+". "+["That’s the Daanav in you showing up.","Every plate you add is earned.","Strong work — recover well and come back hungry."][celeRun%3]);
   msgs.push(d.past?"Logged for "+long(d.date)+". Your history and progress charts are up to date.":d.week>=2?"That’s workout #"+d.week+" this week. Consistency is your superpower.":"First workout of the week done — the hardest one is behind you.");
   const msg=msgs[celeRun%msgs.length];
   const H={
@@ -1315,7 +1319,7 @@ function showCele(){
     '<div class="kick">'+esc(H.kick)+'</div><h2 id="celeTitle">'+H.h+'</h2><p class="say up1 d1">'+esc(msg)+'</p>'+
     '<div class="stats"><div class="stat up1 d2"><span>Total lifted</span><b><span data-to="'+d.vol+'">0</span><small> kg</small></b></div>'+
     '<div class="stat up1 d2"><span>Sets</span><b data-to="'+d.sets+'">0</b></div>'+
-    '<div class="stat up1 d3"><span>Time</span><b><span data-to="'+d.mins+'">0</span><small> min</small></b></div>'+
+    '<div class="stat up1 d3"><span>Time</span><b>'+(d.mins>=60?'<span>'+hmParts(d.mins)[0]+'</span><small> '+hmParts(d.mins)[1]+'</small>':'<span data-to="'+d.mins+'">0</span><small> min</small>')+'</b></div>'+
     '<div class="stat hot up1 d3"><span>New PRs</span><b data-to="'+d.prs.length+'">0</b></div></div>'+
     (d.prs.length?'<div class="prs up1 d4">'+d.prs.slice(0,3).map(p=>'<div><span>'+esc(p.name)+'</span><b>'+wl(p.w)+' × '+p.r+' · +'+kg(p.delta)+' kg</b></div>').join("")+'</div>':'')+
     '<div class="week up1 d5">'+(d.week===1?"1st":d.week===2?"2nd":d.week===3?"3rd":d.week+"th")+' workout '+(d.past&&weekOf(d.date)!==weekOf(dkey(new Date()))?"that week":"this week")+dots+'<div class="streak"><span><b>'+d.streak+'</b> week streak</span><span><b>'+d.monthDays+'</b> '+(d.monthDays===1?"day":"days")+' in '+esc(monthName(monthOf(d.date),{month:"long"}))+'</span></div></div>'+
@@ -1433,9 +1437,9 @@ function shareDataFor(w){
 async function shareWorkout(wid){const w=S.workouts.find(x=>x.id===wid);if(!w)return;if(w.photo&&!PH[w.id]){const d=await idbGet(phKey(w.id));if(d)PH[w.id]=d}openShare(isRun(w)?runSpec(w):isStretch(w)?stretchSpec(w):workoutSpec(shareDataFor(w)))}
 function stretchDaysIn(ym){const out=[];for(let i=1;i<=31;i++){const k=ym+"-"+pad(i);if(S.workouts.some(x=>x.date===k)&&dayAct(k)==="stretch")out.push(i)}return out}
 function stretchSpec(w){const d=shareDataFor(w),m=w.stretch.mins,ar=w.stretch.areas,tod=timeOfDay(w);
-  return{pairs:[["Stretching",ar.join(" + ")],["Time",m+" min"],["Areas",String(ar.length)],["Streak",pl(d.streak||0,"week")]],
+  return{pairs:[["Stretching",ar.join(" + ")],["Time",hm(m)],["Areas",String(ar.length)],["Streak",pl(d.streak||0,"week")]],
     photo:PH[w.id]||"",dateLabel:long(w.date).toUpperCase(),kicker:((tod?tod+" ":"")+"STRETCH").toUpperCase(),h:{red:["STRETCHED.","RESET."],iron:["LOOSE","& READY."],chalk:["STRETCH","DONE."]}[curTheme()],
-    stats:[["TIME",String(m),"min",true],["AREAS",String(ar.length),""],["STREAK",String(d.streak||0),"wk"],["THIS MONTH",String(d.monthDays||0),"days"]],
+    stats:[["TIME",hmParts(m)[0],hmParts(m)[1],true],["AREAS",String(ar.length),""],["STREAK",String(d.streak||0),"wk"],["THIS MONTH",String(d.monthDays||0),"days"]],
     ym:monthOf(w.date),cal:d.cal,runDays:runDaysIn(monthOf(w.date)),bothDays:bothDaysIn(monthOf(w.date)),stretchDays:stretchDaysIn(monthOf(w.date)),mark:[+w.date.slice(8)],streak:d.streak,monthDays:d.monthDays,
     rows:ar.slice(0,4).map(a=>({name:a,right:"",badge:""})).concat(d.trophies.map(t=>({name:t.name,right:"",badge:"TROPHY"})))}}
 function bothDaysIn(ym){const out=[];for(let i=1;i<=31;i++){const k=ym+"-"+pad(i);if(dayAct(k)==="both"&&S.workouts.some(x=>x.date===k))out.push(i)}return out}
@@ -1449,9 +1453,9 @@ function runSpec(w){const d=shareDataFor(w),k=w.run.km,m=w.run.mins,tod=timeOfDa
     rows:runPrEvents().filter(x=>x.wid===w.id).map(x=>({name:x.name,right:x.disp,badge:"PR"})).concat(d.trophies.map(t=>({name:t.name,right:"",badge:"TROPHY"})))}}
 function workoutSpec(d){
   const prN=new Set(d.prs.map(p=>p.name));
-  const pairs=[["Workout",d.parts.join(" + ")],["Time",d.mins?d.mins+" min":"–"],["Volume",fmt(d.vol)+" kg"],["Sets",String(d.sets)]].concat(d.prs.length?[["PRs",String(d.prs.length)]]:[]).concat([["Streak",pl(d.streak||0,"week")]]);
+  const pairs=[["Workout",d.parts.join(" + ")],["Time",d.mins?hm(d.mins):"–"],["Volume",fmt(d.vol)+" kg"],["Sets",String(d.sets)]].concat(d.prs.length?[["PRs",String(d.prs.length)]]:[]).concat([["Streak",pl(d.streak||0,"week")]]);
   return{pairs,photo:PH[d.id]||"",dateLabel:long(d.date).toUpperCase(),kicker:(d.parts.join(" + ")+" DAY").toUpperCase(),
-    stats:[["LIFTED",fmt(d.vol),"kg"],["SETS",String(d.sets),""],["TIME",d.mins?String(d.mins):"–",d.mins?"min":""],["PRs",String(d.prs.length),"",d.prs.length>0]],
+    stats:[["LIFTED",fmt(d.vol),"kg"],["SETS",String(d.sets),""],["TIME",d.mins?hmParts(d.mins)[0]:"–",d.mins?hmParts(d.mins)[1]:""],["PRs",String(d.prs.length),"",d.prs.length>0]],
     ym:monthOf(d.date),cal:d.cal||[],runDays:runDaysIn(monthOf(d.date)),bothDays:bothDaysIn(monthOf(d.date)),stretchDays:stretchDaysIn(monthOf(d.date)),mark:[+d.date.slice(8)],streak:d.streak,monthDays:d.monthDays,
     rows:(d.trophies||[]).map(t=>({name:t.name,right:"",badge:"TROPHY"})).concat((d.ex||[]).slice().sort((a,b)=>prN.has(b.name)-prN.has(a.name)).slice(0,4).map(r=>({name:r.name,right:(r.w?kg(r.w)+" kg":"BW")+" × "+r.r,badge:prN.has(r.name)?"PR":""})))};
 }
@@ -2232,6 +2236,8 @@ if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceW
 boot();
 }
 
+// Live "= 1h 15m" next to minute inputs
+document.addEventListener("input",e=>{const t=e.target;if(!t.dataset||!t.dataset.hm)return;const n=t.parentNode&&t.parentNode.querySelector(".hm");if(n){const m=parseInt(t.value,10);n.textContent=m>=60?"= "+(Math.floor(m/60)+"h"+(m%60?" "+m%60+"m":"")):""}});
 // Stop iOS double-tap / pinch zoom so quick taps on +/- just change the value.
 document.addEventListener("dblclick", e => e.preventDefault(), { passive: false });
 document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });

@@ -1682,13 +1682,15 @@ async function openShare(spec,keep){
     '<label class="tpl tpl-add"><input type="file" accept="image/*,.heic,.heif" id="shPhotoIn"><span class="tpl-i"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg><em>'+(shareSpec.photo?"Use another photo":"Add a photo")+'</em></span><small>Your photo</small></label></div>'+
     '<p class="sh-tip" id="shTip"></p>'+
     (can?'<button class="btn wide sharebtn" data-sh="go">'+SHARE_ICON+'Share</button>':'')+
-    '<a class="btn wide '+(can?'ghostc':'sharebtn')+'" data-sh="save" id="shSave" download="daanav-story.png">Save image</a></div>';
+    '<div class="sh-row"><a class="btn '+(can?'ghostc':'sharebtn')+'" data-sh="save" id="shSave" download="daanav-story.png">Save image</a>'+
+    (canCopyImg()?'<button class="btn ghostc" data-sh="copy">Copy image</button>':'')+'</div></div>';
   setShareTip();
   for(const [k] of list){drawTpl(k,shareSpec).then(bl=>{if(gen!==shareGen||!bl)return;shareBlobs[k]=bl;shareUrls[k]=URL.createObjectURL(bl);
     const el=document.getElementById("tpl-"+k);if(el)el.innerHTML='<img src="'+shareUrls[k]+'" alt="">';if(k===shareStyle)selectTpl(k)}).catch(()=>{})}
 }
 function setShareTip(){const t=document.getElementById("shTip");if(!t)return;
   t.innerHTML=shareStyle==="sticker"||shareStyle==="row"?'Transparent: in Instagram, pick your own photo first, then add this on top with the photo sticker.':'Tap <b>Share</b>, then choose <b>Instagram</b> → Stories or <b>WhatsApp</b> → Status.'}
+const canCopyImg=()=>!!(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem);
 function selectTpl(k){shareStyle=k;shareBlob=shareBlobs[k]||null;
   document.querySelectorAll("#share .tpl[data-tpl]").forEach(b=>{const on=b.dataset.tpl===k;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});
   const sv=document.getElementById("shSave");if(sv){if(shareUrls[k])sv.href=shareUrls[k];else sv.removeAttribute("href")}setShareTip();
@@ -1717,6 +1719,8 @@ document.getElementById("share").addEventListener("click",e=>{
   if(!b){if(e.target===ov){ov.hidden=true;navPopIf("ov","share")}return}
   if(b.dataset.sh==="close"){ov.hidden=true;navPopIf("ov","share");return}
   if(b.dataset.sh==="save"&&!shareBlob){e.preventDefault();return}
+  if(b.dataset.sh==="copy"){if(!shareBlob){toast("Still making that design…",null);return}
+    navigator.clipboard.write([new ClipboardItem({"image/png":shareBlob})]).then(()=>toast("Image copied. Paste it into your story or chat.",null)).catch(()=>toast("Couldn’t copy on this device. Use Save image instead.",null));return}
   if(b.dataset.sh==="go"){if(!shareBlob){toast("Still making that design…",null);return}
     const f=new File([shareBlob],"daanav-story.png",{type:"image/png"});
     navigator.share({files:[f],title:"My Daanav progress"}).then(()=>{ov.hidden=true;navPopIf("ov","share")}).catch(()=>{});

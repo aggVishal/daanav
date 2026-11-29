@@ -926,3 +926,6 @@ select{min-height:50px;border-radius:14px;border:2px solid var(--line);backgroun
 .pubd{flex:1;min-width:0}.pubd b{display:block;font-size:15px}.pubd small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pubbtn{min-height:38px;padding:0 14px;font-size:14px;flex:none}
 .pubok{flex:none;color:var(--good);font-weight:800;font-size:14px}
+.cdel.cedit{color:var(--mute)}
+input.ro{opacity:.6;pointer-events:none}
+.hint{display:block;color:var(--mute);font-size:12px;margin-top:4px}

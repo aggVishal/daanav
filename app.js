@@ -613,6 +613,8 @@ function muscleSetsCard(){
     '<div class="msets">'+parts.map(k=>{const v=sets[k]||0;return '<div class="hrow"><span>'+k+'</span><span class="track band" style="--b0:'+(10/max*100)+'%;--b1:'+(20/max*100)+'%"><i class="'+(v<10?"lo":v<=20?"ok":"hi")+'" style="width:'+(v/max*100)+'%"></i></span>'+tag(v)+'</div>'}).join("")+'</div>'+
     '<p class="sub legend"><span class="lo">●</span> under 10 &nbsp; <span class="ok">●</span> 10–20 &nbsp; <span class="hi">●</span> over 20</p></section>';
 }
+const PROG_SECS=[["trophies","Trophy case"],["summary","Summary tiles"],["fitness","Fitness balance"],["consistency","Consistency calendar"],["running","Running"],["stronger","Getting stronger"],["exchart","Strength chart"],["muscles","Sets per muscle"],["volume","Volume chart"],["records","Personal records"]];
+function progLayout(){try{const p=CONF.progress;if(p&&Array.isArray(p.order))return p}catch(e){}return{order:PROG_SECS.map(x=>x[0]),hidden:[]}}
 function viewProgress(){
   setHead("Progress",period==="week"?"Your weeks":"Your months");
   const all=periodKeys(period==="week"?52:24),first=S.workouts.length?(period==="week"?weekOf(sorted()[0].date):monthOf(sorted()[0].date)):all[all.length-1];
@@ -630,21 +632,27 @@ function viewProgress(){
   const lbl=pLow(prv);
   let h='<div class="seg" role="tablist"><button class="'+(period==="week"?"on":"")+'" data-period="week">Weekly</button><button class="'+(period==="month"?"on":"")+'" data-period="month">Monthly</button></div>';
   if(!S.workouts.length)return h+trophyCase()+'<section class="card empty"><h3>No workouts yet</h3><p>Log your first workout and your progress shows up here.</p><button class="btn" data-tab-go="workout">Start a workout</button></section>';
-  h+=trophyCase();
   h+='<section class="card pnavcard"><div class="pnav"><button class="pnb" data-poff="1" aria-label="Earlier '+period+'"'+(pOff>=all.length-1-oldest?" disabled":"")+'>‹</button><b>'+esc(pName(cur))+'</b><button class="pnb" data-poff="-1" aria-label="Later '+period+'"'+(pOff===0?" disabled":"")+'>›</button></div>'+
     '<label class="pcmp">Compare with <select id="cmpSel">'+cmpOpts.map(k=>'<option value="'+k+'"'+(k===prv?" selected":"")+'>'+esc(pName(k))+'</option>').join("")+'</select></label></section>';
-  h+='<section class="card"><h3>'+esc(pName(cur))+'</h3><div class="tiles">'+
+  /* Section order and visibility come from Admin → Layout (config/app.progress). */
+  chartPts=[];
+  const sec={
+    trophies:()=>trophyCase(),
+    summary:()=>{
+  return '<section class="card"><h3>'+esc(pName(cur))+'</h3><div class="tiles">'+
     '<button class="tile tilebtn" data-act="showprs" aria-label="See all your PRs"><span>New PRs</span><b class="num">'+prsIn(cur)+'</b><em>tap to see the list ›</em></button>'+tile("Workouts",c.n,chip(ch(c.n,p.n),lbl))+
     tile("Sets",c.sets,chip(ch(c.sets,p.sets),lbl))+tile("Volume (kg)",fmt(c.vol),'<em class="note">weight × reps</em>'+chip(ch(c.vol,p.vol),lbl))+'</div>'+
     (pOff===0?'<button class="btn wide sharebtn recapbtn" data-act="sharerecap">'+SHARE_ICON+'Share my '+(period==="week"?"week":"month")+' to story</button>':'')+'</section>';
-  h+=fitnessCard(cur);
-  h+=consistencyCard();
-  h+=runningCard(cur);
-  h+=strongerCard(cur,c);
+    },
+    fitness:()=>fitnessCard(cur),
+    consistency:()=>consistencyCard(),
+    running:()=>runningCard(cur),
+    stronger:()=>strongerCard(cur,c),
+    exchart:()=>{
   const names=[...new Set(sorted().flatMap(w=>w.ex.filter(e=>e.sets.length).map(e=>e.name)))].sort();
   if(!progEx||!names.includes(progEx)){const last=sorted().pop();progEx=last&&last.ex.length?last.ex[0].name:names[0]}
   const pts=history(progEx).map(x=>({d:x.date,top:Math.max(...x.sets.map(s=>s.w)),rm:Math.max(...x.sets.map(e1rm))}));
-  h+='<section class="card"><h3>Strength by exercise</h3><select id="exSel" aria-label="Exercise">'+names.map(n=>'<option'+(n===progEx?" selected":"")+'>'+esc(n)+'</option>').join("")+'</select>';
+  let h='<section class="card"><h3>Strength by exercise</h3><select id="exSel" aria-label="Exercise">'+names.map(n=>'<option'+(n===progEx?" selected":"")+'>'+esc(n)+'</option>').join("")+'</select>';
   if(pts.length>=1){
     h+='<div class="fig" id="fig"><svg role="img" aria-label="Weight over time for '+esc(progEx)+'"></svg></div>';
     const a=pts[0],b=pts[pts.length-1],d=b.top-a.top;
@@ -652,16 +660,25 @@ function viewProgress(){
     h+='<p class="sub" style="margin:6px 0 0"><span style="color:var(--accent)">●</span> Top weight &nbsp; <span style="color:var(--chart2)">●</span> Estimated 1-rep max</p>';
   }
   h+='</section>';
-  h+=muscleSetsCard();
+  chartPts=pts;return h;
+    },
+    muscles:()=>muscleSetsCard(),
+    volume:()=>{let h='';
   const max=Math.max(1,...keys.map(k=>by[k].vol));
   h+='<section class="card"><h3>Volume per '+period+'</h3><p class="sub">Weight × reps, added up across all sets. Useful for comparing the same kind of workout over time. Heavy leg moves count far more than arm moves, and bodyweight moves count as 0.</p><div class="bars">'+keys.map((k,i)=>
     '<div class="bar'+(k===cur?" cur":"")+'"><i style="height:'+(by[k].vol/max*100)+'%">'+(by[k].vol?'<b>'+(by[k].vol>=1000?(by[k].vol/1000).toFixed(1)+"k":fmt(by[k].vol))+'</b>':'')+'</i><span>'+plabel(k,i,keys)+'</span></div>').join("")+'</div></section>';
+  return h;
+    },
+    records:()=>{let h='';
   const rec={};for(const w of sorted())for(const e of w.ex)for(const s of e.sets){const r=rec[e.name];if(!r||s.w>r.w||(s.w===r.w&&s.r>r.r))rec[e.name]={w:s.w,r:s.r,d:w.date,rm:0};rec[e.name].rm=Math.max(rec[e.name].rm||0,e1rm(s))}
   const rows=Object.entries(rec).sort((a,b)=>b[1].d.localeCompare(a[1].d)||a[0].localeCompare(b[0])),shown=recsAll?rows:rows.slice(0,6);
   h+='<section class="card"><div class="tro-head"><h3>Personal records</h3><button class="link" data-act="showprs">PR history</button></div><p class="sub">Your best set for every exercise, newest first.</p><table class="stack"><thead><tr><th>Exercise</th><th class="r">Best set</th><th class="r">Est. 1RM</th><th class="r">Date</th></tr></thead><tbody>'+
     shown.map(([n,r])=>'<tr><td>'+esc(n)+'</td><td data-l="Best set" class="r num">'+wl(r.w)+' × '+r.r+'</td><td data-l="Est. 1RM" class="r num">'+(r.w?kg(Math.round(r.rm*2)/2)+' kg':'–')+'</td><td data-l="Date" class="r">'+short(r.d)+'</td></tr>').join("")+'</tbody></table>'+
     (rows.length>6?'<button class="link tro-more" data-act="allrecs">'+(recsAll?"Show fewer":"Show all "+rows.length+" exercises")+'</button>':'')+'</section>';
-  chartPts=pts;
+  return h;
+    }
+  };
+  for(const id of progLayout().order)if(sec[id]&&!progLayout().hidden.includes(id))h+=sec[id]();
   return h;
 }
 let chartPts=[];
@@ -1830,6 +1847,8 @@ app.addEventListener("change",async e=>{
   if(e.target.id==="photoIn"){const f=e.target.files&&e.target.files[0];e.target.value="";if(f)setPhoto(f);return}
   if(e.target.id==="exSel"){progEx=e.target.value;render();return}
   if(e.target.id==="cmpSel"){pCmp=e.target.value;render();return}
+  if(e.target.dataset&&e.target.dataset.admLayshow&&isAdmin()&&!admBusy){const id=e.target.dataset.admLayshow,L=JSON.parse(JSON.stringify(progLayout()));
+    L.hidden=e.target.checked?L.hidden.filter(x=>x!==id):[...new Set(L.hidden.concat([id]))];const C=clean(CONF);C.progress=L;saveConf(C,"layout");return}
 
   if(e.target.id==="actDurIn"&&S.active){const n=parseInt(e.target.value,10);if(n>0){S.active.mins=Math.max(1,Math.min(300,n));S.active.manual=true}else{delete S.active.manual}markState();render();return}
   if(e.target.id==="actMinsIn"&&S.active){const n=parseInt(e.target.value,10);S.active.mins=n>0?Math.max(5,Math.min(300,n)):60;markState();return}
@@ -1918,11 +1937,13 @@ function defConf(){return{
     {id:"lifetime",name:"Lifetime",price:3999,months:0,active:false,tag:"Best value"}]},
   offer:{active:false,percent:20,label:"Launch offer",endsOn:""},
   referral:{enabled:false,rewardDays:30,friendPercent:10},
-  general:{guestMode:true,announcement:"",defaultTheme:"red"},publicCoupons:[],extraEx:{}}}
+  general:{guestMode:true,announcement:"",defaultTheme:"red"},publicCoupons:[],extraEx:{},progress:{order:PROG_SECS.map(x=>x[0]),hidden:[]}}}
 function mergeConf(d){
   const b=defConf();if(!d||typeof d!=="object")return b;
   for(const k of["pricing","offer","referral","general"])if(d[k]&&typeof d[k]==="object")Object.assign(b[k],d[k]);
   if(d.extraEx&&typeof d.extraEx==="object")for(const k of Object.keys(d.extraEx))if(LIB[k]&&Array.isArray(d.extraEx[k]))b.extraEx[k]=d.extraEx[k].map(String).filter(Boolean).slice(0,60);
+  if(d.progress&&typeof d.progress==="object"){const ids=PROG_SECS.map(x=>x[0]);
+    const o=Array.isArray(d.progress.order)?d.progress.order.filter(x=>ids.includes(x)):[];b.progress={order:[...new Set(o.concat(ids))],hidden:Array.isArray(d.progress.hidden)?d.progress.hidden.filter(x=>ids.includes(x)):[]}}
   if(Array.isArray(d.publicCoupons))b.publicCoupons=d.publicCoupons.filter(x=>x&&x.code).slice(0,30);
   const pl=d.pricing&&Array.isArray(d.pricing.plans)?d.pricing.plans:[];
   b.pricing.plans=defConf().pricing.plans.map(p=>Object.assign(p,pl.find(x=>x&&x.id===p.id)||{}));
@@ -2060,7 +2081,7 @@ function shareInvite(){
 
 /* ---------- Admin ---------- */
 let admSort="seen",admSub="pricing",admMsg={},admCoupons=null,admCEdit=null,admUsers=null,admCustom=null,admLoaded={},admBusy=false,admQ="";
-const ADM_TABS=[["pricing","Pricing"],["offers","Offers"],["coupons","Coupons"],["referrals","Referrals"],["users","Users"],["exercises","Exercises"],["general","General"]];
+const ADM_TABS=[["pricing","Pricing"],["offers","Offers"],["coupons","Coupons"],["referrals","Referrals"],["users","Users"],["exercises","Exercises"],["layout","Layout"],["general","General"]];
 if(ADM_TABS.some(t=>t[0]===bootAdmSub))admSub=bootAdmSub;
 const sw=(name,on,label,note)=>'<label class="swrow"><span><b>'+label+'</b>'+(note?'<small>'+note+'</small>':'')+'</span><span class="sw"><input type="checkbox" name="'+name+'"'+(on?" checked":"")+'><i></i></span></label>';
 const fnum=(name,val,label,attrs)=>'<label class="fl">'+label+'</label><input type="number" inputmode="decimal" name="'+name+'" value="'+esc(String(val))+'" '+(attrs||"")+'>';
@@ -2148,6 +2169,13 @@ function viewAdmin(){
         return hd+'<div class="urow">'+avHtml(u.name||u.email,u.photo,"sm"+(live?" live":""))+'<div><b>'+esc(u.name||"No name")+'</b><small>'+esc(u.email||"")+'</small></div>'+
           '<small class="r"><b class="ago'+(t>now-D?' hot':'')+'">'+(t?ago(t):"–")+'</b>Joined '+(tsDate(u.joined)||"–")+'</small></div>'}).join(""):'<p class="sub">No users match.</p>';
       h+='</div><p class="sub" style="margin:10px 0 0">“Last used” updates whenever someone opens the app (at most every 15 minutes). People appear after they open the updated app once. Guests aren’t listed.</p>'+amsg("users")+'</section>'}
+  }else if(admSub==="layout"){
+    const L=progLayout(),nm=id=>(PROG_SECS.find(x=>x[0]===id)||[id,id])[1];
+    h+='<section class="card"><h3>Progress page order</h3><p class="sub">Move sections up or down and choose which ones people see. The week/month picker always stays at the top.</p><div class="clist laylist">'+
+      L.order.map((id,i)=>{const on=!L.hidden.includes(id);return '<div class="crow layrow'+(on?'':' off')+'"><span class="layn num">'+(i+1)+'</span><div><b>'+esc(nm(id))+'</b>'+(on?'':'<small>Hidden</small>')+'</div>'+
+        '<button class="pnb" data-adm-lay="up:'+id+'" aria-label="Move '+esc(nm(id))+' up"'+(i===0?' disabled':'')+'>↑</button><button class="pnb" data-adm-lay="down:'+id+'" aria-label="Move '+esc(nm(id))+' down"'+(i===L.order.length-1?' disabled':'')+'>↓</button>'+
+        '<span class="sw"><input type="checkbox" data-adm-layshow="'+id+'" aria-label="Show '+esc(nm(id))+'"'+(on?' checked':'')+'><i></i></span></div>'}).join("")+'</div>'+
+      '<button class="link" data-adm-lay="reset:" style="margin-top:12px">Reset to default order</button>'+amsg("layout")+'</section>';
   }else if(admSub==="exercises"){
     admLoad("customEx");
     if(!admCustom)h+='<section class="card skc">'+skRows(4)+amsg("customEx")+'</section>';
@@ -2225,7 +2253,10 @@ async function createCoupon(f){
   admBusy=false;render();
 }
 app.addEventListener("click",async e=>{
-  const b=e.target.closest("[data-admsub],[data-admsort],[data-tpv],[data-adm],[data-adm-cdel],[data-adm-cpub],[data-adm-cedit],[data-adm-cxadd],[data-adm-cxdel],[data-adm-cxrm]");if(!b)return;
+  const b=e.target.closest("[data-admsub],[data-admsort],[data-tpv],[data-adm],[data-adm-cdel],[data-adm-cpub],[data-adm-cedit],[data-adm-cxadd],[data-adm-cxdel],[data-adm-cxrm],[data-adm-lay]");if(!b)return;
+  if(b.dataset.admLay!=null){if(!isAdmin()||admBusy)return;const[act,id]=b.dataset.admLay.split(":"),L=JSON.parse(JSON.stringify(progLayout()));
+    if(act==="reset"){L.order=PROG_SECS.map(x=>x[0]);L.hidden=[]}else{const i=L.order.indexOf(id),j=act==="up"?i-1:i+1;if(i<0||j<0||j>=L.order.length)return;[L.order[i],L.order[j]]=[L.order[j],L.order[i]]}
+    const C=clean(CONF);C.progress=L;saveConf(C,"layout");return}
   if(b.dataset.admCxadd||b.dataset.admCxdel){if(!isAdmin()||admBusy)return;const g=cxGroups()[+(b.dataset.admCxadd||b.dataset.admCxdel)];if(!g)return;const add=!!b.dataset.admCxadd;
     admBusy=true;b.disabled=true;
     try{if(add){const next=JSON.parse(JSON.stringify(CONF.extraEx||{}));next[g.part]=(next[g.part]||[]).concat([g.name]);await saveExtraEx(next)}

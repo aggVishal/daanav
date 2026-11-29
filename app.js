@@ -8,7 +8,7 @@ function enterGuest(keepTab){try{localStorage.setItem(GUEST,"1");if(!localStorag
 const LIB={
   Chest:["Bench press","Incline bench press","Dumbbell bench press","Incline dumbbell press","Machine chest press","Chest fly (machine)","Cable crossover","Dumbbell pullover","Push-ups","Dips"],
   Back:["Deadlift","Pull-ups","Lat pulldown","Single-arm lat pulldown","Barbell row","Seated cable row","Hammer Strength row (machine)","Dumbbell row","T-bar row","Face pull"],
-  Shoulders:["Overhead press","Dumbbell shoulder press","Arnold press","Lateral raise","Cable lateral raise","Front raise","Rear delt fly","Cable rear delt fly","Cable rear delt row","Face pull","Shrugs","Dumbbell shrug","Cable shrug","Upright row","Cable upright row","Farmer's walk"],
+  Shoulders:["Overhead press","Dumbbell shoulder press","Arnold press","Lateral raise","Cable lateral raise","Front raise","Rear delt fly","Reverse butterfly (machine)","Cable rear delt fly","Cable rear delt row","Face pull","Shrugs","Dumbbell shrug","Cable shrug","Upright row","Cable upright row","Farmer's walk"],
   Legs:["Squat","Leg press","Romanian deadlift","Walking lunges","Bulgarian split squat","Leg extension","Leg curl","Hip adduction (machine)","Hip thrust","Calf raise"],
   Biceps:["Barbell curl","Dumbbell curl","Hammer curl","Preacher curl","Cable curl","Incline dumbbell curl"],
   Triceps:["Tricep pushdown","Overhead tricep extension","Skull crushers","Close-grip bench press","Tricep dips"],
@@ -407,7 +407,7 @@ const EQ=(()=>{const m={},set=(t,l)=>l.forEach(n=>m[n]=t);
   set("legUni",["Single-leg glute bridge","Glute kickback"]);
   set("cableLeg",["Cable kickback"]);set("cableArm",["Cable lateral raise","Single-arm lat pulldown"]);
   set("cable",["Cable crossover","Lat pulldown","Seated cable row","Face pull","Tricep pushdown","Cable curl","Cable crunch","Cable shrug","Cable upright row","Cable rear delt fly","Cable rear delt row","Cable wrist curl"]);
-  set("machine",["Machine chest press","Chest fly (machine)","Leg press","Leg extension","Leg curl","Calf raise","Hip abduction (machine)","Hip adduction (machine)"]);
+  set("machine",["Machine chest press","Chest fly (machine)","Leg press","Leg extension","Leg curl","Calf raise","Hip abduction (machine)","Hip adduction (machine)","Reverse butterfly (machine)"]);
   set("body",["Push-ups","Pull-ups","Dips","Tricep dips","Hanging leg raise","Ab wheel rollout","Crunches"]);
   set("assist",["Assisted pull-ups"]);
   return m})();

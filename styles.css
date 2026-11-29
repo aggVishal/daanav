@@ -950,3 +950,8 @@ input.ro{opacity:.6;pointer-events:none}
 .plainex{display:grid;place-items:center;width:100%;height:100%;aspect-ratio:1;color:var(--mute);background:var(--soft)}
 .plainex svg{width:42%;height:42%}
 .fig2.plain{cursor:default}
+/* done-so-far: name on top, sets underneath so long set lists never overlap the name */
+.done-ex .done-row{grid-template-columns:minmax(0,1fr) 14px;row-gap:4px}
+.done-ex .done-row span:first-child{grid-column:1;grid-row:1;overflow-wrap:anywhere}
+.done-ex .done-row span.num{grid-column:1;grid-row:2;text-align:left;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.done-ex .done-row i{grid-column:2;grid-row:1/span 2;align-self:center}

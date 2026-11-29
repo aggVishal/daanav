@@ -10,6 +10,7 @@ rules_version = '2';
 //   users/{uid}/photos/{workoutId}     post-workout photo (resized JPEG)
 //   config/app                         pricing, offer, referrals, general settings (Admin)
 //   coupons/{CODE}                     coupon codes (Admin)
+//   customEx/{uid_part_name}           custom exercises for the admin to review
 //   leaderboard/{uid}                  opt-in weekly/monthly totals for the leaderboard
 //
 // Every signed-in person can read and write ONLY their own workouts.
@@ -51,6 +52,18 @@ service cloud.firestore {
     match /coupons/{code} {
       allow get: if request.auth != null;
       allow list, write: if isAdmin();
+    }
+
+    // Custom exercises people added that aren't in the default list, for the admin to review.
+    // One doc per user + exercise, id "<uid>_<part>_<name>". Users only write their own; only admin reads/deletes.
+    match /customEx/{id} {
+      allow create, update: if request.auth != null
+        && id.matches(request.auth.uid + '_.*')
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'part', 'by', 'at'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.part is string && request.resource.data.part.size() <= 20;
+      allow read, delete: if isAdmin();
     }
 
     // Small profile per user, used for the admin Users list and referrals.

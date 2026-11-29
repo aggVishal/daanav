@@ -24,7 +24,10 @@ const gender=()=>(S&&S.profile&&S.profile.gender)||"";
 const FEM_PARTS=["Glutes","Legs","Back","Shoulders","Core","Biceps","Triceps","Forearms","Chest"];
 const FEM_FIRST={Legs:["Hip thrust","Romanian deadlift","Goblet squat","Bulgarian split squat","Walking lunges"],Back:["Lat pulldown","Assisted pull-ups","Seated cable row","Dumbbell row"],Chest:["Push-ups","Dumbbell bench press","Incline dumbbell press","Machine chest press"],Shoulders:["Dumbbell shoulder press","Lateral raise","Rear delt fly"]};
 const partsOrder=()=>gender()==="f"?FEM_PARTS:PARTS;
-function libFor(part){const base=LIB[part]||[];if(gender()!=="f"||!FEM_FIRST[part])return base;const f=FEM_FIRST[part].filter(x=>base.includes(x));return f.concat(base.filter(x=>!f.includes(x)))}
+/* Exercises the admin promoted from users' custom ones (config/app.extraEx) join the default list. */
+function extraEx(part){try{return (CONF.extraEx&&CONF.extraEx[part]||[]).filter(n=>!(LIB[part]||[]).includes(n))}catch(e){return[]}}
+const inDefault=(part,n)=>{const l=n.toLowerCase();return (LIB[part]||[]).concat(extraEx(part)).some(x=>x.toLowerCase()===l)};
+function libFor(part){const base=(LIB[part]||[]).concat(extraEx(part));if(gender()!=="f"||!FEM_FIRST[part])return base;const f=FEM_FIRST[part].filter(x=>base.includes(x));return f.concat(base.filter(x=>!f.includes(x)))}
 const app=document.getElementById("app");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad=n=>String(n).padStart(2,"0");
@@ -131,6 +134,16 @@ function skProgress(){return '<section class="card skc" aria-busy="true" aria-la
 function skWorkout(){return '<section class="card skc" aria-busy="true" aria-label="Loading">'+skl("40%",18)+'<div class="skrow">'+skl("30%",40)+skl("30%",40)+skl("30%",40)+'</div></section><section class="card skc">'+skl("50%",22)+'<div class="skgrid">'+Array(8).fill(skl("100%",64)).join("")+'</div></section>'}
 function skRows(n){let h='';for(let i=0;i<n;i++)h+='<div class="skrow" style="padding:8px 0">'+skl("36px",36,"r")+'<div style="flex:1">'+skl("50%",13)+skl("70%",10)+'</div>'+skl("60px",13)+'</div>';return h}
 const syncedKey=()=>"daanav-synced:"+(user?user.id:"");
+/* Tell the admin about custom exercises that aren't in the default list (one small doc per user + exercise). */
+const cxSlug=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60);
+async function reportCustom(){
+  if(!fdb||!user||isGuest()||!navigator.onLine)return;
+  let done={};const key="daanav-cxr:"+user.id;try{done=JSON.parse(localStorage.getItem(key)||"{}")||{}}catch(e){}
+  for(const part of Object.keys(S.custom||{}))for(const n of S.custom[part]||[]){
+    if(inDefault(part,n))continue;const id=user.id+"_"+cxSlug(part)+"_"+cxSlug(n);if(done[id]||!cxSlug(n))continue;
+    try{await timeout(FB.setDoc(FB.doc(fdb,"customEx",id),{uid:user.id,name:String(n).slice(0,60),part,by:(user.name||user.email||"").slice(0,60),at:stamp()}),10000);done[id]=1;try{localStorage.setItem(key,JSON.stringify(done))}catch(e){}}catch(e){return}
+  }
+}
 async function pull(){
   if(!fdb||!user||isGuest()||!navigator.onLine)return;
   try{
@@ -146,7 +159,7 @@ async function pull(){
     }
     save();try{localStorage.setItem(syncedKey(),"1")}catch(x){}
     if(!hasPending())setSync("synced");
-    loadingData=false;render();
+    loadingData=false;render();reportCustom();
   }catch(e){syncErr=errText(e);setSync(navigator.onLine?"error":"offline");if(loadingData){loadingData=false;render()}}
 }
 function errText(e){
@@ -178,7 +191,7 @@ function history(name,excludeId,upTo){
   return out;
 }
 function bestW(name,excludeId,upTo){let b=0;for(const h of history(name,excludeId,upTo))for(const s of h.sets)if(s.w>b)b=s.w;return b}
-function exercisesFor(part){return libFor(part).concat((S.custom[part]||[]).filter(n=>!LIB[part].includes(n)))}
+function exercisesFor(part){return libFor(part).concat((S.custom[part]||[]).filter(n=>!inDefault(part,n)))}
 
 function setHead(k,t){document.getElementById("kicker").textContent=k;document.getElementById("title").textContent=t}
 
@@ -1744,8 +1757,8 @@ app.addEventListener("submit",e=>{
   if(e.target.id!=="customForm")return;e.preventDefault();
   const n=document.getElementById("customName").value.trim().replace(/\s+/g," ");if(!n)return;
   const A=S.active,part=pickPart&&A.parts.includes(pickPart)?pickPart:A.parts[A.parts.length-1];
-  S.custom[part]=S.custom[part]||[];if(!S.custom[part].includes(n)&&!LIB[part].includes(n))S.custom[part].push(n);
-  markState();openEx(n,part);
+  S.custom[part]=S.custom[part]||[];if(!S.custom[part].includes(n)&&!inDefault(part,n))S.custom[part].push(n);
+  markState();openEx(n,part);reportCustom();
 });
 app.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.draft){e.preventDefault();app.querySelector('[data-act="logset"]').click()}});
 document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b){summary=null;go(b.dataset.tab)}});
@@ -1819,10 +1832,11 @@ function defConf(){return{
     {id:"lifetime",name:"Lifetime",price:3999,months:0,active:false,tag:"Best value"}]},
   offer:{active:false,percent:20,label:"Launch offer",endsOn:""},
   referral:{enabled:false,rewardDays:30,friendPercent:10},
-  general:{guestMode:true,announcement:"",defaultTheme:"red"},publicCoupons:[]}}
+  general:{guestMode:true,announcement:"",defaultTheme:"red"},publicCoupons:[],extraEx:{}}}
 function mergeConf(d){
   const b=defConf();if(!d||typeof d!=="object")return b;
   for(const k of["pricing","offer","referral","general"])if(d[k]&&typeof d[k]==="object")Object.assign(b[k],d[k]);
+  if(d.extraEx&&typeof d.extraEx==="object")for(const k of Object.keys(d.extraEx))if(LIB[k]&&Array.isArray(d.extraEx[k]))b.extraEx[k]=d.extraEx[k].map(String).filter(Boolean).slice(0,60);
   if(Array.isArray(d.publicCoupons))b.publicCoupons=d.publicCoupons.filter(x=>x&&x.code).slice(0,30);
   const pl=d.pricing&&Array.isArray(d.pricing.plans)?d.pricing.plans:[];
   b.pricing.plans=defConf().pricing.plans.map(p=>Object.assign(p,pl.find(x=>x&&x.id===p.id)||{}));
@@ -1959,8 +1973,8 @@ function shareInvite(){
 }
 
 /* ---------- Admin ---------- */
-let admSort="seen",admSub="pricing",admMsg={},admCoupons=null,admCEdit=null,admUsers=null,admLoaded={},admBusy=false,admQ="";
-const ADM_TABS=[["pricing","Pricing"],["offers","Offers"],["coupons","Coupons"],["referrals","Referrals"],["users","Users"],["general","General"]];
+let admSort="seen",admSub="pricing",admMsg={},admCoupons=null,admCEdit=null,admUsers=null,admCustom=null,admLoaded={},admBusy=false,admQ="";
+const ADM_TABS=[["pricing","Pricing"],["offers","Offers"],["coupons","Coupons"],["referrals","Referrals"],["users","Users"],["exercises","Exercises"],["general","General"]];
 if(ADM_TABS.some(t=>t[0]===bootAdmSub))admSub=bootAdmSub;
 const sw=(name,on,label,note)=>'<label class="swrow"><span><b>'+label+'</b>'+(note?'<small>'+note+'</small>':'')+'</span><span class="sw"><input type="checkbox" name="'+name+'"'+(on?" checked":"")+'><i></i></span></label>';
 const fnum=(name,val,label,attrs)=>'<label class="fl">'+label+'</label><input type="number" inputmode="decimal" name="'+name+'" value="'+esc(String(val))+'" '+(attrs||"")+'>';
@@ -1976,8 +1990,8 @@ async function saveConf(next,k){
 async function admLoad(what){
   if(admLoaded[what]||!fdb)return;admLoaded[what]=1;
   try{const qs=await timeout(FB.getDocs(FB.collection(fdb,what)),12000);const rows=qs.docs.map(d=>Object.assign({id:d.id},d.data()));
-    if(what==="coupons")admCoupons=rows.sort((a,b)=>a.id.localeCompare(b.id));else admUsers=rows;}
-  catch(e){admMsg[what]={t:admErr(e).replace("Couldn’t save","Couldn’t load")};if(what==="coupons")admCoupons=[];else admUsers=[]}
+    if(what==="coupons")admCoupons=rows.sort((a,b)=>a.id.localeCompare(b.id));else if(what==="customEx")admCustom=rows;else admUsers=rows;}
+  catch(e){admMsg[what]={t:admErr(e).replace("Couldn’t save","Couldn’t load")};if(what==="coupons")admCoupons=[];else if(what==="customEx")admCustom=[];else admUsers=[]}
   if(tab==="admin")render();
 }
 function ago(t){const m=Math.round((Date.now()-t)/60000);if(m<2)return"Active now";if(m<60)return m+" min ago";const h=Math.round(m/60);if(h<24)return h+(h===1?" hour ago":" hours ago");const d=Math.round(h/24);if(d===1)return"Yesterday";if(d<7)return d+" days ago";if(d<60)return Math.round(d/7)+(Math.round(d/7)===1?" week ago":" weeks ago");return short(dkey(new Date(t)))}
@@ -2048,6 +2062,17 @@ function viewAdmin(){
         return hd+'<div class="urow">'+avHtml(u.name||u.email,u.photo,"sm"+(live?" live":""))+'<div><b>'+esc(u.name||"No name")+'</b><small>'+esc(u.email||"")+'</small></div>'+
           '<small class="r"><b class="ago'+(t>now-D?' hot':'')+'">'+(t?ago(t):"–")+'</b>Joined '+(tsDate(u.joined)||"–")+'</small></div>'}).join(""):'<p class="sub">No users match.</p>';
       h+='</div><p class="sub" style="margin:10px 0 0">“Last used” updates whenever someone opens the app (at most every 15 minutes). People appear after they open the updated app once. Guests aren’t listed.</p>'+amsg("users")+'</section>'}
+  }else if(admSub==="exercises"){
+    admLoad("customEx");
+    if(!admCustom)h+='<section class="card skc">'+skRows(4)+amsg("customEx")+'</section>';
+    else{const g=cxGroups();
+      h+='<section class="card"><h3>Custom exercises from users</h3><p class="sub">Exercises people added that aren’t in the default list. Add one to make it show for everyone, or dismiss it.</p>';
+      h+=g.length?'<div class="clist">'+g.map((x,i)=>'<div class="crow cxrow"><div><b>'+esc(x.name)+'</b><small>'+esc(x.part)+' · '+(x.users===1?"1 person":x.users+" people")+(x.by.length?' · '+esc(x.by.slice(0,3).join(", "))+(x.by.length>3?' +'+(x.by.length-3):''):'')+(x.at?' · '+tsDate(x.at):'')+'</small></div>'+
+        '<button class="btn pubbtn" data-adm-cxadd="'+i+'">Add</button><button class="cdel" data-adm-cxdel="'+i+'" aria-label="Dismiss '+esc(x.name)+'"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>').join("")+'</div>':'<p class="sub">Nothing to review right now.</p>';
+      h+=amsg("customEx")+'</section>';
+      const ex=Object.keys(CONF.extraEx||{}).flatMap(p=>(CONF.extraEx[p]||[]).map(n=>[p,n]));
+      if(ex.length)h+='<section class="card"><h3>Added by you</h3><p class="sub">These now show in everyone’s exercise list.</p><div class="clist">'+ex.map(([p,n])=>'<div class="crow"><div><b>'+esc(n)+'</b><small>'+esc(p)+'</small></div><button class="cdel" data-adm-cxrm="'+esc(p+"|"+n)+'" aria-label="Remove '+esc(n)+' from the default list"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>').join("")+'</div></section>';
+    }
   }else{
     h+='<section class="card"><h3>General</h3><form id="admGen">'+sw("guestMode",G.guestMode,"Allow trying without an account","Shows “Try without signing up” on the sign-in screen.")+
       '<label class="fl" for="admTheme">Default theme</label><select name="defaultTheme" id="admTheme">'+THEMES.map(t=>'<option value="'+t.id+'"'+(t.id===(G.defaultTheme||"red")?" selected":"")+'>'+esc(t.name)+'</option>').join("")+'</select>'+
@@ -2084,6 +2109,18 @@ async function syncPublicCoupons(){
   const C=clean(CONF);C.publicCoupons=list;
   try{await timeout(FB.setDoc(confRef(),Object.assign(clean(C),{updatedAt:stamp(),updatedBy:user.email})),12000);CONF=mergeConf(C);try{localStorage.setItem(CONF_KEY,JSON.stringify(CONF))}catch(e){}}catch(e){admMsg.coupons={t:admErr(e)};render()}
 }
+function cxGroups(){
+  const m=new Map(),ms=v=>!v?0:v.toMillis?v.toMillis():v.seconds?v.seconds*1000:typeof v==="string"?Date.parse(v)||0:+v||0;
+  for(const r of admCustom||[]){if(!r.name||!r.part||inDefault(r.part,r.name))continue;const k=r.part+"|"+r.name.toLowerCase();
+    const g=m.get(k)||{name:r.name,part:r.part,ids:[],uids:new Set(),by:[],at:0};g.ids.push(r.id);if(!g.uids.has(r.uid)){g.uids.add(r.uid);if(r.by)g.by.push(r.by)}g.at=Math.max(g.at,ms(r.at));m.set(k,g)}
+  return[...m.values()].map(g=>Object.assign(g,{users:g.uids.size})).sort((a,b)=>b.users-a.users||b.at-a.at);
+}
+async function saveExtraEx(next){
+  const C=clean(CONF);C.extraEx=next;
+  await timeout(FB.setDoc(confRef(),Object.assign(clean(C),{updatedAt:stamp(),updatedBy:user.email})),12000);
+  CONF=mergeConf(C);try{localStorage.setItem(CONF_KEY,JSON.stringify(CONF))}catch(e){}
+}
+async function cxDismiss(g){for(const id of g.ids)await timeout(FB.deleteDoc(FB.doc(fdb,"customEx",id)),12000);admCustom=admCustom.filter(r=>!g.ids.includes(r.id))}
 async function createCoupon(f){
   const code=fv(f,"code").toUpperCase().replace(/[^A-Z0-9]/g,""),type=fv(f,"type")==="flat"?"flat":"percent",value=Math.round(fn(f,"value",0,type==="flat"?1e6:100));
   if(code.length<3){admMsg.coupons={t:"Use at least 3 letters or numbers for the code."};render();return}
@@ -2102,11 +2139,20 @@ async function createCoupon(f){
   admBusy=false;render();
 }
 app.addEventListener("click",async e=>{
-  const b=e.target.closest("[data-admsub],[data-admsort],[data-tpv],[data-adm],[data-adm-cdel],[data-adm-cpub],[data-adm-cedit]");if(!b)return;
+  const b=e.target.closest("[data-admsub],[data-admsort],[data-tpv],[data-adm],[data-adm-cdel],[data-adm-cpub],[data-adm-cedit],[data-adm-cxadd],[data-adm-cxdel],[data-adm-cxrm]");if(!b)return;
+  if(b.dataset.admCxadd||b.dataset.admCxdel){if(!isAdmin()||admBusy)return;const g=cxGroups()[+(b.dataset.admCxadd||b.dataset.admCxdel)];if(!g)return;const add=!!b.dataset.admCxadd;
+    admBusy=true;b.disabled=true;
+    try{if(add){const next=JSON.parse(JSON.stringify(CONF.extraEx||{}));next[g.part]=(next[g.part]||[]).concat([g.name]);await saveExtraEx(next)}
+      await cxDismiss(g);admMsg.customEx={t:add?g.name+" added to "+g.part+" for everyone.":g.name+" dismissed.",ok:true}}
+    catch(err){admMsg.customEx={t:admErr(err)}}
+    admBusy=false;render();return}
+  if(b.dataset.admCxrm){if(!isAdmin()||admBusy)return;const[p,...rest]=b.dataset.admCxrm.split("|"),n=rest.join("|");
+    admBusy=true;try{const next=JSON.parse(JSON.stringify(CONF.extraEx||{}));next[p]=(next[p]||[]).filter(x=>x!==n);if(!next[p].length)delete next[p];await saveExtraEx(next);admMsg.customEx={t:n+" removed from the default list.",ok:true}}catch(err){admMsg.customEx={t:admErr(err)}}
+    admBusy=false;render();return}
   if("admCedit" in b.dataset){if(!isAdmin())return;admCEdit=b.dataset.admCedit||null;admMsg.coupons=null;render();const card=document.getElementById("admCouponCard");if(card&&admCEdit)card.scrollIntoView({behavior:"smooth",block:"start"});return}
   if(b.dataset.admCpub){if(!isAdmin())return;const id=b.dataset.admCpub,c=admCoupons.find(x=>x.id===id);if(!c)return;
     try{await timeout(FB.setDoc(FB.doc(fdb,"coupons",id),{public:!c.public},{merge:true}),12000);c.public=!c.public;await syncPublicCoupons()}catch(err){admMsg.coupons={t:admErr(err)}}render();return}
-  if(b.dataset.admsub){admSub=b.dataset.admsub;admCEdit=null;if(admSub==="users"){admLoaded.users=0}render();return}
+  if(b.dataset.admsub){admSub=b.dataset.admsub;admCEdit=null;if(admSub==="users"){admLoaded.users=0}if(admSub==="exercises"){admLoaded.customEx=0}render();return}
   if(b.dataset.admsort){admSort=b.dataset.admsort;render();return}
   if(b.dataset.tpv){const sel=document.getElementById("admTheme");if(sel)sel.value=b.dataset.tpv;document.querySelectorAll(".themeprev .tp").forEach(x=>x.classList.toggle("on",x===b));return}
   if(b.dataset.admCdel){if(!isAdmin())return;const id=b.dataset.admCdel,c=admCoupons.find(x=>x.id===id);

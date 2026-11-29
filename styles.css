@@ -929,3 +929,11 @@ select{min-height:50px;border-radius:14px;border:2px solid var(--line);backgroun
 .cdel.cedit{color:var(--mute)}
 input.ro{opacity:.6;pointer-events:none}
 .hint{display:block;color:var(--mute);font-size:12px;margin-top:4px}
+/* stretching */
+.actbtns{display:grid;gap:0}
+.starea{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.starea .chip{min-height:40px}
+.sth{margin:18px 0 4px;text-align:left}
+.stcard h2{margin-bottom:6px}
+.act-x.stx{display:flex;flex-wrap:wrap;gap:6px}
+.act-x.stx em{font-style:normal;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--ink)}

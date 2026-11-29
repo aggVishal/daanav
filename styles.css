@@ -944,3 +944,9 @@ input.ro{opacity:.6;pointer-events:none}
 .exdel:hover{color:var(--bad,#e5484d)}
 .exdel.arm{background:var(--bad,#e5484d);color:#fff}
 .exw:has(.exdel.arm) .ex{padding-right:112px}.exw .exn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plainex{display:grid;place-items:center;width:100%;height:100%;aspect-ratio:1;color:var(--mute);background:var(--soft)}
+.plainex svg{width:42%;height:42%}
+.fig2.plain{cursor:default}
+.plainex{display:grid;place-items:center;width:100%;height:100%;aspect-ratio:1;color:var(--mute);background:var(--soft)}
+.plainex svg{width:42%;height:42%}
+.fig2.plain{cursor:default}

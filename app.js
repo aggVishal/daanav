@@ -344,7 +344,7 @@ function viewWorkout(){
     const hs=history(n,A.id,A.date),l=hs[hs.length-1],done=doneNames.includes(n);
     const hint=done?"Done today":l?"Last: "+bestOfSets(l.sets)+" · "+short(l.date):"Not logged yet";
     const mine=!inDefault(part,n)&&(S.custom[part]||[]).includes(n),arm=mine&&rmArm===part+"|"+n;
-    const b='<button class="ex'+(done?" done":"")+(mine?" mine":"")+'" data-ex="'+esc(n)+'" data-part="'+part+'"><span class="thumb" aria-hidden="true">'+(exData(n)?'<img src="'+exData(n).img[0]+'" alt="" loading="lazy">':figSvg(n,part,false))+'</span><span class="exn"><b>'+esc(n)+'</b><small>'+(mine?'Your exercise · ':'')+hint+'</small></span>'+(mine?'':'<span class="go">›</span>')+'</button>';
+    const b='<button class="ex'+(done?" done":"")+(mine?" mine":"")+'" data-ex="'+esc(n)+'" data-part="'+part+'"><span class="thumb" aria-hidden="true">'+(exData(n)?'<img src="'+exData(n).img[0]+'" alt="" loading="lazy">':hasGuide(n)?figSvg(n,part,false):PLAIN_EX)+'</span><span class="exn"><b>'+esc(n)+'</b><small>'+(mine?'Your exercise · ':'')+hint+'</small></span>'+(mine?'':'<span class="go">›</span>')+'</button>';
     return mine?'<div class="exw">'+b+'<button class="exdel'+(arm?' arm':'')+'" data-rmcustom="'+esc(n)+'" data-part="'+part+'" aria-label="'+(arm?'Confirm remove ':'Remove ')+esc(n)+'">'+(arm?'Remove':'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>')+'</button></div>':b;
   }).join("")+'</div>';
   h+='<form id="customForm" style="margin-top:12px" class="row"><input type="text" id="customName" maxlength="50" placeholder="Add your own '+part.toLowerCase()+' exercise" aria-label="Custom exercise name"><button class="btn ghost" type="submit" style="flex:0 0 auto">Add</button></form></section>';
@@ -365,7 +365,9 @@ function viewLogger(A){
   setHead(E.part+" · Exercise "+(A.ex.filter(e=>e.sets.length||e===E).indexOf(E)+1),E.name);
   const hs=history(E.name,A.id,A.date),l=hs[hs.length-1],prev=bestW(E.name,A.id,A.date);
   if(draft.w===""){const s=E.sets[E.sets.length-1]||(l&&l.sets[0]);draft.w=s?kg(s.w):"20";draft.r=s?String(s.r):"10"}
-  let h='<section class="card"><div class="form"><button class="fig2" data-zoom="1" aria-label="Open how-to for '+esc(E.name)+'">'+photoHtml(E.name,E.part,false)+'<span class="zoomhint" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M11 8v6M8 11h6"/></svg></span></button><div><b>How to</b><p>'+esc(figCue(E.name,E.part))+'</p>'+
+  const guide=hasGuide(E.name);
+  let h='<section class="card"><div class="form">'+(guide?'<button class="fig2" data-zoom="1" aria-label="Open how-to for '+esc(E.name)+'">'+photoHtml(E.name,E.part,false)+'<span class="zoomhint" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M11 8v6M8 11h6"/></svg></span></button>':'<span class="fig2 plain">'+PLAIN_EX+'</span>')+
+    '<div>'+(guide?'<b>How to</b><p>'+esc(figCue(E.name,E.part))+'</p>':'<b>'+(inDefault(E.part,E.name)?'How to':'Your exercise')+'</b><p>No guide for this one yet. Log your sets as usual.</p>')+
     '<p class="sub" style="margin:6px 0 0">'+(prev?'Best so far: <b class="num">'+kg(prev)+' kg</b>':'First time logging this')+'</p></div></div>';
   h+='<div class="last">'+(l?'<b>Last time, '+short(l.date)+':</b> <span class="num">'+l.sets.map(s=>wl(s.w,1)+"×"+s.r).join(" · ")+'</span>':'No previous sessions. Start with a weight you can do with good form.')+'</div>';
   h+='<div class="sets">'+E.sets.map((s,i)=>{
@@ -1174,7 +1176,11 @@ addEventListener("resize",()=>{clearTimeout(fitText.t);fitText.t=setTimeout(()=>
 
 /* ---------- Exercise photos (start ↔ end crossfade) ---------- */
 function exData(name){return window.EXDATA&&EXDATA[name]||null}
+/* Custom exercises (no photo and no drawn figure of their own) get a neutral icon and no guessed how-to or tips. */
+const hasGuide=n=>!!(exData(n)||(window.figHas&&figHas(n)));
+const PLAIN_EX='<span class="plainex" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></span>';
 function photoHtml(name,part,big){
+  if(!hasGuide(name))return PLAIN_EX;
   const d=exData(name);
   if(!d)return figSvg(name,part,true);
   return '<span class="ph'+(big?" big":"")+'"><img src="'+d.img[0]+'" alt="'+esc(name)+', start position"'+(big?'':' loading="lazy"')+'><img class="ph-b" src="'+d.img[1]+'" alt="'+esc(name)+', end position"'+(big?'':' loading="lazy"')+'></span>';
@@ -1248,6 +1254,7 @@ document.getElementById("dpick").addEventListener("click",e=>{
 
 /* ---------- How-to zoom ---------- */
 function openZoom(name,part){
+  if(!hasGuide(name))return;
   const z=document.getElementById("zoom"),mus=figMuscles(name,part),L=figMuscleLabel;
   z.innerHTML='<div class="zwrap"><div class="zbar"><b>'+esc(name)+'</b><button class="zclose" data-zclose="1" aria-label="Close">×</button></div>'+
     '<div class="zstage">'+photoHtml(name,part,true)+'</div>'+

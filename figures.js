@@ -216,6 +216,7 @@
 
   window.figSvg = svg;
   window.figCue = cue;
+  window.figHas = function (name) { return !!EX[name]; };
   window.figNames = Object.keys(EX);
   window.figPose = function (name, part) { var e = pick(name, part); return { e: e, A: solve(e.a), B: solve(e.b), front: !!e.a.front }; };
   window.figMuscles = function (name, part) { return muscles(name, partOf(name, part)); };

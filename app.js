@@ -11,7 +11,7 @@ const LIB={
   Shoulders:["Overhead press","Dumbbell shoulder press","Arnold press","Lateral raise","Cable lateral raise","Front raise","Rear delt fly","Reverse butterfly (machine)","Cable rear delt fly","Cable rear delt row","Face pull","Barbell shrugs","Dumbbell shrug","Cable shrug","Upright row","Cable upright row","Farmer's walk"],
   Legs:["Squat","Leg press","Romanian deadlift","Walking lunges","Bulgarian split squat","Leg extension","Leg curl","Hip adduction (machine)","Hip thrust","Calf raise"],
   Biceps:["Barbell curl","Dumbbell curl","Hammer curl","Preacher curl","Cable curl","Incline dumbbell curl"],
-  Triceps:["Tricep pushdown","Rope pushdown","Overhead tricep extension","Skull crushers","Close-grip bench press","Tricep dips"],
+  Triceps:["Tricep pushdown","Rope pushdown","Overhead tricep extension","Skull crushers","Close-grip bench press","Tricep dips","Bench tricep dips"],
   Core:["Hanging leg raise","Cable crunch","Ab wheel rollout","Russian twist","Crunches","Farmer's walk"],
   Forearms:["Wrist curl","Reverse wrist curl","Reverse curl","Hammer curl","Dumbbell wrist curl","Dumbbell reverse wrist curl","Behind-the-back wrist curl","Cable wrist curl","Wrist roller","Farmer's walk","Plate pinch"],
   Glutes:["Hip thrust","Glute bridge","Single-leg glute bridge","Cable kickback","Glute kickback","Sumo squat","Step-ups","Hip abduction (machine)","Hip adduction (machine)"]
@@ -371,7 +371,7 @@ function viewLogger(A){
   const E=A.ex[A.cur];
   setHead(E.part+" · Exercise "+(A.ex.filter(e=>e.sets.length||e===E).indexOf(E)+1),E.name);
   const hs=history(E.name,A.id,A.date),l=hs[hs.length-1],prev=bestW(E.name,A.id,A.date);
-  if(draft.w===""){const s=E.sets[E.sets.length-1]||(l&&l.sets[0]);draft.w=s?kg(s.w):"20";draft.r=s?String(s.r):"10"}
+  if(draft.w===""){const s=E.sets[E.sets.length-1]||(l&&l.sets[0]);draft.w=s?kg(s.w):(EQ[E.name]==="body"?"0":"20");draft.r=s?String(s.r):"10"}
   const guide=hasGuide(E.name);
   let h='<section class="card"><div class="form">'+(guide?'<button class="fig2" data-zoom="1" aria-label="Open how-to for '+esc(E.name)+'">'+photoHtml(E.name,E.part,false)+'<span class="zoomhint" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M11 8v6M8 11h6"/></svg></span></button>':'<span class="fig2 plain">'+PLAIN_EX+'</span>')+
     '<div>'+(guide?'<b>How to</b><p>'+esc(figCue(E.name,E.part))+'</p>':'<b>'+(inDefault(E.part,E.name)?'How to':'Your exercise')+'</b><p>No guide for this one yet. Log your sets as usual.</p>')+
@@ -415,7 +415,7 @@ const EQ=(()=>{const m={},set=(t,l)=>l.forEach(n=>m[n]=t);
   set("cableLeg",["Cable kickback"]);set("cableArm",["Cable lateral raise","Single-arm lat pulldown"]);
   set("cable",["Cable crossover","Lat pulldown","Seated cable row","Face pull","Tricep pushdown","Rope pushdown","Cable curl","Cable crunch","Cable shrug","Cable upright row","Cable rear delt fly","Cable rear delt row","Cable wrist curl"]);
   set("machine",["Machine chest press","Chest fly (machine)","Leg press","Leg extension","Leg curl","Calf raise","Hip abduction (machine)","Hip adduction (machine)","Reverse butterfly (machine)"]);
-  set("body",["Push-ups","Pull-ups","Dips","Tricep dips","Hanging leg raise","Ab wheel rollout","Crunches"]);
+  set("body",["Push-ups","Pull-ups","Dips","Tricep dips","Bench tricep dips","Hanging leg raise","Ab wheel rollout","Crunches"]);
   set("assist",["Assisted pull-ups"]);
   return m})();
 function eqInfo(name){

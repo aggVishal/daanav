@@ -8,7 +8,7 @@ function enterGuest(keepTab){try{localStorage.setItem(GUEST,"1");if(!localStorag
 const LIB={
   Chest:["Bench press","Incline bench press","Dumbbell bench press","Incline dumbbell press","Machine chest press","Chest fly (machine)","Cable crossover","Dumbbell pullover","Push-ups","Dips"],
   Back:["Deadlift","Pull-ups","Lat pulldown","Single-arm lat pulldown","Barbell row","Seated cable row","Hammer Strength row (machine)","Dumbbell row","T-bar row","Face pull"],
-  Shoulders:["Overhead press","Dumbbell shoulder press","Arnold press","Lateral raise","Cable lateral raise","Front raise","Rear delt fly","Reverse butterfly (machine)","Cable rear delt fly","Cable rear delt row","Face pull","Shrugs","Dumbbell shrug","Cable shrug","Upright row","Cable upright row","Farmer's walk"],
+  Shoulders:["Overhead press","Dumbbell shoulder press","Arnold press","Lateral raise","Cable lateral raise","Front raise","Rear delt fly","Reverse butterfly (machine)","Cable rear delt fly","Cable rear delt row","Face pull","Barbell shrugs","Dumbbell shrug","Cable shrug","Upright row","Cable upright row","Farmer's walk"],
   Legs:["Squat","Leg press","Romanian deadlift","Walking lunges","Bulgarian split squat","Leg extension","Leg curl","Hip adduction (machine)","Hip thrust","Calf raise"],
   Biceps:["Barbell curl","Dumbbell curl","Hammer curl","Preacher curl","Cable curl","Incline dumbbell curl"],
   Triceps:["Tricep pushdown","Overhead tricep extension","Skull crushers","Close-grip bench press","Tricep dips"],
@@ -77,10 +77,17 @@ let authEmail="",authName="",pendingName="",authGender="",pendingGender="",ready
 
 /* ---------- Local cache (per user) ---------- */
 const cacheKey=()=>"daanav-v1:"+(user?user.id:"none");
+/* Old exercise names → current ones, so history and PRs carry over ("Shrugs" was always the barbell version). */
+const EX_RENAME={"Shrugs":"Barbell shrugs"};
+function renameOld(){
+  const fix=e=>{if(e&&EX_RENAME[e.name])e.name=EX_RENAME[e.name]};
+  (S.workouts||[]).forEach(w=>(w.ex||[]).forEach(fix));if(S.active)(S.active.ex||[]).forEach(fix);
+}
 function loadCache(){
   S=blank();
   setTimeout(()=>{if(S.profile&&S.profile.theme)applyTheme(S.profile.theme);else applyDefaultTheme()},0);
   try{const d=JSON.parse(localStorage.getItem(cacheKey())||"null");if(d&&Array.isArray(d.workouts)){Object.assign(S,d);S.pending=Object.assign(blank().pending,d.pending||{})}}catch(e){}
+  renameOld();
 }
 function save(){
   if(!user)return;
@@ -159,7 +166,7 @@ async function pull(){
     }
     save();try{localStorage.setItem(syncedKey(),"1")}catch(x){}
     if(!hasPending())setSync("synced");
-    loadingData=false;render();reportCustom();
+    renameOld();loadingData=false;render();reportCustom();
   }catch(e){syncErr=errText(e);setSync(navigator.onLine?"error":"offline");if(loadingData){loadingData=false;render()}}
 }
 function errText(e){
@@ -397,7 +404,7 @@ function syncPhotoAnim(){
 }
 /* How each exercise is loaded, so the logger asks for the right weight and reps. */
 const EQ=(()=>{const m={},set=(t,l)=>l.forEach(n=>m[n]=t);
-  set("bar",["Bench press","Incline bench press","Deadlift","Barbell row","Overhead press","Shrugs","Squat","Romanian deadlift","Hip thrust","Barbell curl","Close-grip bench press","Upright row","Wrist curl","Reverse wrist curl","Reverse curl","Behind-the-back wrist curl","Glute bridge"]);
+  set("bar",["Bench press","Incline bench press","Deadlift","Barbell row","Overhead press","Barbell shrugs","Squat","Romanian deadlift","Hip thrust","Barbell curl","Close-grip bench press","Upright row","Wrist curl","Reverse wrist curl","Reverse curl","Behind-the-back wrist curl","Glute bridge"]);
   set("ez",["Preacher curl","Skull crushers"]);
   set("tbar",["T-bar row"]);set("plates",["Hammer Strength row (machine)"]);
   set("db2",["Dumbbell bench press","Incline dumbbell press","Dumbbell shoulder press","Arnold press","Lateral raise","Front raise","Rear delt fly","Dumbbell curl","Hammer curl","Incline dumbbell curl","Dumbbell shrug","Dumbbell wrist curl","Dumbbell reverse wrist curl","Farmer's walk"]);

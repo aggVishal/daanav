@@ -7,7 +7,7 @@ function guestFlag(){try{return localStorage.getItem(GUEST)==="1"}catch(e){retur
 function enterGuest(keepTab){try{localStorage.setItem(GUEST,"1");if(!localStorage.getItem(GUEST+"-since"))localStorage.setItem(GUEST+"-since",dkey(new Date()))}catch(e){}user={id:"guest",guest:true,name:"",email:"",providers:[]};authOpen=false;authMsg="";if(keepTab!==true)tab="home";loadCache();setSync("idle");render();window.scrollTo(0,0)}
 const LIB={
   Chest:["Bench press","Incline bench press","Dumbbell bench press","Incline dumbbell press","Machine chest press","Chest fly (machine)","Cable crossover","Dumbbell pullover","Push-ups","Dips"],
-  Back:["Deadlift","Pull-ups","Lat pulldown","Single-arm lat pulldown","Barbell row","Seated cable row","Dumbbell row","T-bar row","Face pull"],
+  Back:["Deadlift","Pull-ups","Lat pulldown","Single-arm lat pulldown","Barbell row","Seated cable row","Hammer Strength row (machine)","Dumbbell row","T-bar row","Face pull"],
   Shoulders:["Overhead press","Dumbbell shoulder press","Arnold press","Lateral raise","Cable lateral raise","Front raise","Rear delt fly","Cable rear delt fly","Cable rear delt row","Face pull","Shrugs","Dumbbell shrug","Cable shrug","Upright row","Cable upright row","Farmer's walk"],
   Legs:["Squat","Leg press","Romanian deadlift","Walking lunges","Bulgarian split squat","Leg extension","Leg curl","Hip adduction (machine)","Hip thrust","Calf raise"],
   Biceps:["Barbell curl","Dumbbell curl","Hammer curl","Preacher curl","Cable curl","Incline dumbbell curl"],
@@ -389,7 +389,7 @@ function syncPhotoAnim(){
 const EQ=(()=>{const m={},set=(t,l)=>l.forEach(n=>m[n]=t);
   set("bar",["Bench press","Incline bench press","Deadlift","Barbell row","Overhead press","Shrugs","Squat","Romanian deadlift","Hip thrust","Barbell curl","Close-grip bench press","Upright row","Wrist curl","Reverse wrist curl","Reverse curl","Behind-the-back wrist curl","Glute bridge"]);
   set("ez",["Preacher curl","Skull crushers"]);
-  set("tbar",["T-bar row"]);
+  set("tbar",["T-bar row"]);set("plates",["Hammer Strength row (machine)"]);
   set("db2",["Dumbbell bench press","Incline dumbbell press","Dumbbell shoulder press","Arnold press","Lateral raise","Front raise","Rear delt fly","Dumbbell curl","Hammer curl","Incline dumbbell curl","Dumbbell shrug","Dumbbell wrist curl","Dumbbell reverse wrist curl","Farmer's walk"]);
   set("db1",["Dumbbell pullover","Sumo squat","Goblet squat","Overhead tricep extension","Russian twist"]);
   set("dbArm",["Dumbbell row"]);
@@ -407,6 +407,7 @@ function eqInfo(name){
     bar:{w:"Total weight (kg)",hint:"Include the bar: a standard Olympic bar is 20 kg (women’s bar 15 kg). Example: bar + 2 × 10 kg plates = 40 kg.",unit:""},
     ez:{w:"Total weight (kg)",hint:"Include the bar: an EZ curl bar is usually 7–10 kg.",unit:""},
     tbar:{w:"Plates loaded (kg)",hint:"Add up the plates on the bar.",unit:""},
+    plates:{w:"Plates loaded (kg)",hint:"Add up all the plates on both sides of the machine.",unit:""},
     db2:{w:"Per dumbbell (kg)",hint:"Enter one dumbbell’s weight, not both added together.",unit:" each"},
     db1:{w:"Dumbbell weight (kg)",hint:"The weight of the one dumbbell you’re holding.",unit:""},
     dbArm:{w:"Dumbbell weight (kg)",r:"Reps per arm",hint:"Log the reps for one arm; do the same on the other side.",unit:"",ru:"/arm"},

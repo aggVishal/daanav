@@ -526,6 +526,36 @@ function calHtml(ym,small){
   return h+'</div>';
 }
 let calYm=null;
+/* ---------- Fitness balance: what kind of training you did this week/month vs a sensible weekly target ---------- */
+const FITDIM=[
+  {k:"strength",name:"Strength",unit:"sets",tgt:30,what:"heavy sets (12 reps or fewer)",tip:"Add a lifting day: 3–4 exercises, 3 sets of 6–10 heavy reps."},
+  {k:"mendur",name:"Muscle endurance",unit:"sets",tgt:10,what:"high-rep sets (13+ reps)",tip:"Finish a session with 2–3 lighter sets of 15–20 reps."},
+  {k:"cardio",name:"Cardio endurance",unit:"min",tgt:75,what:"minutes of running",tip:"Go for an easy 25–30 min run at a pace where you can still talk."},
+  {k:"speed",name:"Speed",unit:"km",tgt:5,what:"km run at 6:00/km or faster",tip:"Try one faster run: 1 km warm-up, then 4 × 1 km quick with short rests."},
+  {k:"stamina",name:"Stamina",unit:"min",tgt:150,what:"active minutes in total",tip:"Aim for 150 active minutes a week. Add a session or make one longer."},
+  {k:"flex",name:"Flexibility",unit:"min",tgt:60,what:"minutes of stretching",tip:"Stretch 15 min after 3–4 workouts. Log it with Log stretching."},
+  {k:"core",name:"Core",unit:"sets",tgt:9,what:"core sets",tip:"Add 3 sets of planks, crunches or leg raises to two workouts."}
+];
+function fitnessCard(cur){
+  const ws=S.workouts.filter(w=>keyOf(w)===cur),v={strength:0,mendur:0,cardio:0,speed:0,stamina:0,flex:0,core:0};
+  for(const w of ws){
+    const mins=w.start&&w.end&&w.end>w.start?(w.end-w.start)/60000:0;
+    if(isRun(w)){v.cardio+=w.run.mins;v.stamina+=w.run.mins;if(w.run.km>0&&w.run.mins/w.run.km<=6)v.speed+=w.run.km;continue}
+    if(isStretch(w)){v.flex+=w.stretch.mins;v.stamina+=w.stretch.mins;continue}
+    v.stamina+=mins;
+    for(const e of w.ex)for(const st of e.sets){if(e.part==="Core")v.core++;else if(st.r>=13)v.mendur++;else v.strength++}
+  }
+  const mult=period==="week"?1:Math.max(1,Math.round((new Date(+cur.slice(0,4),+cur.slice(5,7),0).getDate())/7*10)/10);
+  const rows=FITDIM.map(f=>{const t=Math.round(f.tgt*mult),val=v[f.k],pc=Math.min(100,Math.round(val/t*100));return Object.assign({},f,{t,val,pc})});
+  const fmtV=(r)=>r.unit==="min"?hm(r.val):r.unit==="km"?kmStr(Math.round(r.val*10)/10)+" km":Math.round(r.val)+" "+r.unit;
+  const fmtT=(r)=>r.unit==="min"?hm(r.t):r.unit==="km"?r.t+" km":r.t+" "+r.unit;
+  const focus=rows.filter(r=>r.pc<100).sort((a,b)=>a.pc-b.pc).slice(0,2);
+  let h='<section class="card fitcard"><h3>Fitness balance</h3><p class="sub">What you trained '+(period==="week"?"this week":"this month")+', against a healthy '+(period==="week"?"weekly":"monthly")+' target.</p><div class="fitrows">'+
+    rows.map(r=>'<div class="fitrow"><div class="fith"><b>'+r.name+'</b><span class="num">'+fmtV(r)+' <small>/ '+fmtT(r)+'</small></span></div>'+
+      '<div class="fitbar" role="progressbar" aria-label="'+r.name+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+r.pc+'"><i class="'+(r.pc>=100?"full":r.pc>=50?"mid":"low")+'" style="width:'+Math.max(r.pc,r.val>0?4:0)+'%"></i></div><small class="fitw">'+r.what+'</small></div>').join("")+'</div>';
+  h+=focus.length?'<div class="fitfocus"><h4>Focus on next</h4>'+focus.map(r=>'<p><b>'+r.name+'.</b> '+esc(r.tip)+'</p>').join("")+'</div>':'<div class="fitfocus ok"><h4>Well balanced</h4><p>You hit every target. Keep it up!</p></div>';
+  return h+'</section>';
+}
 function runningCard(cur){
   const all=S.workouts.filter(isRun);if(!all.length)return"";
   const inP=all.filter(w=>keyOf(w)===cur),km=inP.reduce((a,w)=>a+w.run.km,0),mins=inP.reduce((a,w)=>a+w.run.mins,0);
@@ -590,6 +620,7 @@ function viewProgress(){
     '<button class="tile tilebtn" data-act="showprs" aria-label="See all your PRs"><span>New PRs</span><b class="num">'+prsIn(cur)+'</b><em>tap to see the list ›</em></button>'+tile("Workouts",c.n,chip(ch(c.n,p.n),lbl))+
     tile("Sets",c.sets,chip(ch(c.sets,p.sets),lbl))+tile("Volume (kg)",fmt(c.vol),'<em class="note">weight × reps</em>'+chip(ch(c.vol,p.vol),lbl))+'</div>'+
     '<button class="btn wide sharebtn recapbtn" data-act="sharerecap">'+SHARE_ICON+'Share my '+(period==="week"?"week":"month")+' to story</button></section>';
+  h+=fitnessCard(cur);
   h+=consistencyCard();
   h+=runningCard(cur);
   h+=strongerCard(cur,c);

@@ -958,3 +958,13 @@ input.ro{opacity:.6;pointer-events:none}
 .durrow .hm{display:block;font-style:normal;font-size:12px;color:var(--mute);text-align:right;margin-top:2px;min-height:0}
 .durrow .hm:empty{display:none}
 .durrow span{position:relative}.durrow .hm{position:absolute;right:0;top:100%;white-space:nowrap}
+/* fitness balance */
+.fitrows{display:grid;gap:14px;margin-top:6px}
+.fith{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:15px}
+.fith span{font-weight:700;white-space:nowrap}.fith small{color:var(--mute);font-weight:500}
+.fitbar{height:10px;border-radius:999px;background:var(--soft);overflow:hidden;margin:6px 0 4px}
+.fitbar i{display:block;height:100%;border-radius:999px;background:var(--bad)}
+.fitbar i.mid{background:var(--pr)}.fitbar i.full{background:var(--good)}
+.fitw{color:var(--mute);font-size:12px}
+.fitfocus{margin-top:16px;padding:14px;border-radius:14px;background:var(--soft)}
+.fitfocus h4{margin:0 0 6px;font-size:15px}.fitfocus p{margin:6px 0 0;font-size:14px;line-height:1.45}

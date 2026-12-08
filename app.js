@@ -839,7 +839,8 @@ function newTrophies(before,after){return TROPHIES.filter(t=>after[t.id]&&!befor
 
 /* ---------- Home: streak + your activity feed ---------- */
 let homeShow=15;
-function timeOfDay(w){if(!w.start)return"";const h=new Date(w.start).getHours();return h<5?"Night":h<12?"Morning":h<17?"Afternoon":h<21?"Evening":"Night"}
+/* Exact start time ("6:51 PM"). Past entries logged without a time get a placeholder start (7:00 or 18:00 sharp): show nothing for those. */
+function startTime(w){if(!w.start)return"";const d=new Date(w.start);if(!d.getMinutes()&&!d.getSeconds()&&!d.getMilliseconds()&&[7,18].includes(d.getHours()))return"";return d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}
 function relDay(k){const t=dkey(new Date()),y=new Date();y.setDate(y.getDate()-1);if(k===t)return"Today";if(k===dkey(y))return"Yesterday";return long(k)}
 /* ---------- Live session look (ticking clock, heartbeat line) ---------- */
 function liveClock(A){if(!A||A.past)return"";if(A.manual)return hm(A.mins);const t=Math.max(0,Math.floor((Date.now()-A.start)/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60);return(h?h+":"+pad(m):m)+":"+pad(t%60)}
@@ -883,10 +884,10 @@ function viewHome(){
     const wk2=weekOf(w.date);
     if(wk2!==lastWk){lastWk=wk2;const o=wsum[wk2];h+='<div class="wkhead"><b>'+esc(wkName(wk2))+'</b><span>'+[o.n?pl(o.n,"workout"):"",o.vol?fmt(o.vol)+" kg":"",o.km?kmStr(Math.round(o.km*10)/10)+" km":""].filter(Boolean).join(" · ")+'</span></div>'}
     const open=openId===w.id,mins=w.start&&w.end&&w.end>w.start?Math.round((w.end-w.start)/60000):0,prs=prSet[w.id]||[];
-    const tod=timeOfDay(w),title=isRun(w)?(tod?tod+" run":"Run"):isStretch(w)?(tod?tod+" stretch":"Stretching"):(tod?tod+" ":"")+w.parts.join(" + ");
+    const st0=startTime(w),title=isRun(w)?"Run":isStretch(w)?"Stretching":w.parts.join(" + ");
     const kind=isRun(w)?"run":isStretch(w)?"stretch":"gym",vs=vsLast(w);
     h+='<section class="card act k-'+kind+(open?' open':'')+'" style="--i:'+(idx++)+'"><button class="wk" data-open="'+w.id+'" aria-expanded="'+open+'">'+
-      '<span class="act-h"><span class="act-ic" aria-hidden="true">'+actIcon(kind)+'</span><span class="act-ht"><span class="act-t">'+esc(title)+'</span><small>'+relDay(w.date)+(mins&&kind!=="run"?' · '+hm(mins):'')+'</small></span>'+(prs.length?'<span class="act-prs">'+pl(prs.length,"PR")+'</span>':'')+'</span>'+
+      '<span class="act-h"><span class="act-ic" aria-hidden="true">'+actIcon(kind)+'</span><span class="act-ht"><span class="act-t">'+esc(title)+'</span><small>'+relDay(w.date)+(st0?' · '+st0:'')+(mins&&kind!=="run"?' · '+hm(mins):'')+'</small></span>'+(prs.length?'<span class="act-prs">'+pl(prs.length,"PR")+'</span>':'')+'</span>'+
       (isStretch(w)?'<span class="act-s"><span><small>Time</small><b class="num">'+hm(w.stretch.mins)+'</b></span><span><small>Areas</small><b class="num">'+w.stretch.areas.length+'</b></span></span><span class="act-x stx">'+w.stretch.areas.map(a=>'<em>'+esc(a)+'</em>').join("")+'</span>':
       isRun(w)?'<span class="act-s"><span><small>Distance</small><b class="num">'+kmStr(runKm(w))+' km</b></span><span><small>Time</small><b class="num">'+runTime(runMins(w))+'</b></span><span><small>Pace</small><b class="num">'+paceStr(runMins(w),runKm(w))+' /km</b></span></span>':
       '<span class="act-s"><span><small>Time</small><b class="num">'+(mins?hm(mins):'–')+'</b></span><span><small>Sets</small><b class="num">'+allSets(w).length+'</b></span><span><small>Volume</small><b class="num">'+fmt(volOf(w))+' kg</b></span>'+(vs?'<span class="act-vs'+(vs[0]==="▼"?" dn":"")+'">'+vs+'</span>':'')+'</span>')+
@@ -1554,18 +1555,18 @@ function shareDataFor(w){
 }
 async function shareWorkout(wid){const w=S.workouts.find(x=>x.id===wid);if(!w)return;if(w.photo&&!PH[w.id]){const d=await idbGet(phKey(w.id));if(d)PH[w.id]=d}openShare(isRun(w)?runSpec(w):isStretch(w)?stretchSpec(w):workoutSpec(shareDataFor(w)))}
 function stretchDaysIn(ym){const out=[];for(let i=1;i<=31;i++){const k=ym+"-"+pad(i);if(S.workouts.some(x=>x.date===k)&&dayAct(k)==="stretch")out.push(i)}return out}
-function stretchSpec(w){const d=shareDataFor(w),m=w.stretch.mins,ar=w.stretch.areas,tod=timeOfDay(w);
+function stretchSpec(w){const d=shareDataFor(w),m=w.stretch.mins,ar=w.stretch.areas,tod=startTime(w);
   return{pairs:[["Stretching",ar.join(" + ")],["Time",hm(m)],["Areas",String(ar.length)],["Streak",pl(d.streak||0,"week")]],
-    photo:PH[w.id]||"",dateLabel:long(w.date).toUpperCase(),kicker:((tod?tod+" ":"")+"STRETCH").toUpperCase(),h:{red:["STRETCHED.","RESET."],iron:["LOOSE","& READY."],chalk:["STRETCH","DONE."]}[curTheme()],
+    photo:PH[w.id]||"",dateLabel:long(w.date).toUpperCase(),kicker:"STRETCH"+(tod?" · "+tod.toUpperCase():""),h:{red:["STRETCHED.","RESET."],iron:["LOOSE","& READY."],chalk:["STRETCH","DONE."]}[curTheme()],
     stats:[["TIME",hmParts(m)[0],hmParts(m)[1],true],["AREAS",String(ar.length),""],["STREAK",String(d.streak||0),"wk"],["THIS MONTH",String(d.monthDays||0),"days"]],
     ym:monthOf(w.date),cal:d.cal,runDays:runDaysIn(monthOf(w.date)),bothDays:bothDaysIn(monthOf(w.date)),stretchDays:stretchDaysIn(monthOf(w.date)),mark:[+w.date.slice(8)],streak:d.streak,monthDays:d.monthDays,
     rows:ar.slice(0,4).map(a=>({name:a,right:"",badge:""})).concat(d.trophies.map(t=>({name:t.name,right:"",badge:"TROPHY"})))}}
 function bothDaysIn(ym){const out=[];for(let i=1;i<=31;i++){const k=ym+"-"+pad(i);if(dayAct(k)==="both"&&S.workouts.some(x=>x.date===k))out.push(i)}return out}
 function runDaysIn(ym){const out=[];for(let i=1;i<=31;i++){const k=ym+"-"+pad(i);if(S.workouts.some(x=>x.date===k)&&dayAct(k)==="run")out.push(i)}return out}
-function runSpec(w){const d=shareDataFor(w),k=w.run.km,m=w.run.mins,tod=timeOfDay(w);
+function runSpec(w){const d=shareDataFor(w),k=w.run.km,m=w.run.mins,tod=startTime(w);
   const rp=runPrEvents().filter(x=>x.wid===w.id);
   return{pairs:[["Distance",kmStr(k)+" km"],["Pace",paceStr(m,k)+" /km"]].concat(rp.length?[["PRs",rp.map(x=>x.name.replace("Fastest ","").replace("Longest run","Longest")).join(" · ")]]:[]).concat([["Time",runTime(m)],["Speed",(Math.round(k/(m/60)*10)/10)+" km/h"],["Streak",pl(d.streak||0,"week")]]),
-    photo:PH[w.id]||"",dateLabel:long(w.date).toUpperCase(),kicker:((tod?tod+" ":"")+"RUN").toUpperCase(),h:{red:["RAN IT.","OWNED IT."],iron:["MILES","EARNED."],chalk:["RUN","DONE."]}[curTheme()],
+    photo:PH[w.id]||"",dateLabel:long(w.date).toUpperCase(),kicker:"RUN"+(tod?" · "+tod.toUpperCase():""),h:{red:["RAN IT.","OWNED IT."],iron:["MILES","EARNED."],chalk:["RUN","DONE."]}[curTheme()],
     stats:[["DISTANCE",kmStr(k),"km",true],["TIME",mmss(m),""],["PACE",paceStr(m,k),"/km"],["SPEED",String(Math.round(k/(m/60)*10)/10),"km/h"]],
     ym:monthOf(w.date),cal:d.cal,runDays:runDaysIn(monthOf(w.date)),bothDays:bothDaysIn(monthOf(w.date)),stretchDays:stretchDaysIn(monthOf(w.date)),mark:[+w.date.slice(8)],streak:d.streak,monthDays:d.monthDays,
     rows:runPrEvents().filter(x=>x.wid===w.id).map(x=>({name:x.name,right:x.disp,badge:"PR"})).concat(d.trophies.map(t=>({name:t.name,right:"",badge:"TROPHY"})))}}

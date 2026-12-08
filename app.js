@@ -206,7 +206,18 @@ function removeCustom(part,n){
 }
 function exercisesFor(part){return libFor(part).concat((S.custom[part]||[]).filter(n=>!inDefault(part,n)))}
 
-function setHead(k,t){document.getElementById("kicker").textContent=k;document.getElementById("title").textContent=t}
+function setHead(k,t){document.getElementById("kicker").textContent=k;const ti=document.getElementById("title");
+  if(/^Loading/.test(t)){if(!ti.querySelector(".hload"))ti.innerHTML=HLOAD;return}ti.textContent=t}
+/* Branded loader for the big header: a barbell gets its plates and lifts, with gym-flavoured status lines. */
+const HLOAD='<span class="hload" role="status" aria-label="Loading"><svg class="hl-bb" viewBox="0 0 120 44" aria-hidden="true"><g class="hl-lift"><rect x="8" y="20" width="104" height="4" rx="2" class="hl-bar"/>'+
+  '<rect x="22" y="8" width="8" height="28" rx="2" class="hl-p p1"/><rect x="12" y="12" width="7" height="20" rx="2" class="hl-p p2"/><rect x="90" y="8" width="8" height="28" rx="2" class="hl-p p1"/><rect x="101" y="12" width="7" height="20" rx="2" class="hl-p p2"/></g></svg>'+
+  '<span class="hl-msg"><span>Warming up</span><span>Loading plates</span><span>Chalking up</span><span>Almost there</span></span></span>';
+/* Count numbers up from zero when a screen first appears (keeps commas, decimals and units). */
+function countUp(){if(!app.classList.contains("enter")||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  app.querySelectorAll("[data-count]").forEach(el=>{const raw=el.firstChild&&el.firstChild.nodeType===3?el.firstChild.nodeValue:null;if(!raw)return;const m=raw.match(/^([^\d-]*)(-?[\d,]*\.?\d+)(.*)$/);if(!m)return;
+    const end=parseFloat(m[2].replace(/,/g,"")),dec=(m[2].split(".")[1]||"").length,comma=m[2].includes(",")||end>=1000;if(!isFinite(end)||end===0)return;const node=el.firstChild,t0=performance.now(),D=700;
+    const step=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3),v=end*e;node.nodeValue=m[1]+(comma?v.toLocaleString("en-IN",{minimumFractionDigits:dec,maximumFractionDigits:dec}):v.toFixed(dec))+m[3];if(k<1)requestAnimationFrame(step);else node.nodeValue=raw};
+    node.nodeValue=m[1]+(0).toFixed(dec)+m[3];requestAnimationFrame(step)})}
 
 /* ---------- Workout ---------- */
 /* ---------- Running (logged by hand: minutes + km) ---------- */
@@ -451,7 +462,7 @@ function stepper(k,label,step){
   return '<div class="step"><label for="in-'+k+'">'+label+'</label><div class="ctl"><button data-step="'+k+'" data-d="-'+step+'" aria-label="Less">−</button>'+
     '<input id="in-'+k+'" class="num" inputmode="decimal" value="'+esc(draft[k])+'" data-draft="'+k+'"><button data-step="'+k+'" data-d="'+step+'" aria-label="More">+</button></div></div>';
 }
-function tile(label,val,sub){return '<div class="tile"><span>'+label+'</span><b class="num">'+val+'</b>'+(sub||"")+'</div>'}
+function tile(label,val,sub){return '<div class="tile"><span>'+label+'</span><b class="num" data-count>'+val+'</b>'+(sub||"")+'</div>'}
 
 /* ---------- Progress ---------- */
 function periodKeys(n){
@@ -854,7 +865,7 @@ function viewHome(){
   const nWeek=S.workouts.filter(x=>weekOf(x.date)===wk&&!isStretch(x)).length,ti=(parse(today).getDay()+6)%7;
   let h=(gender()?'':genderCard())+(user.name||isGuest()?'':nameCard(true));
   if(S.active)h+=liveCard();
-  h+='<section class="card streak-hero"><div class="sh-top"><div><span class="sh-n num">'+st+'</span><span class="sh-l">week<br>streak</span></div>'+
+  h+='<section class="card streak-hero"><div class="sh-top"><div><span class="sh-n num" data-count>'+st+'</span><span class="sh-l">week<br>streak</span></div>'+
     '<div class="sh-side"><b class="num">'+nWeek+'</b><small>'+(nWeek===1?"workout":"workouts")+' this week</small><b class="num">'+monthDays(monthOf(today))+'</b><small>days this month</small></div></div>'+
     '<div class="sh-week">'+["M","T","W","T","F","S","S"].map((l,i)=>'<span class="'+(days[i]?"on":"")+(i===ti?" today":"")+'"><i>'+(days[i]?actIcon(dayAct((()=>{const d0=parse(wk);d0.setDate(d0.getDate()+i);return dkey(d0)})())):"")+'</i><small>'+l+'</small></span>').join("")+'</div>'+
     '<p class="sub sh-msg">'+(nWeek?(st>1?"You’ve trained "+st+" weeks in a row. Keep the chain going.":"Nice! This week counts toward your streak."):(st?"Train this week to keep your "+st+"-week streak alive.":"One workout this week starts your streak."))+'</p></section>';
@@ -1185,7 +1196,7 @@ function render(){
   const ann=CONF.general.announcement&&tab!=="admin"?'<section class="card announce" role="status">'+esc(CONF.general.announcement)+'</section>':'';
   app.classList.toggle("enter",lastEnterTab!==tab);lastEnterTab=tab;
   app.innerHTML=ann+(isGuest()&&!["account","plans"].includes(tab)?guestBanner(tab!=="home"):'')+v;
-  syncPhotoAnim();syncLoops();tickLive();
+  syncPhotoAnim();syncLoops();tickLive();countUp();
   fitText(app);syncUrl();document.body.classList.toggle("lifting",!!S.active);
   document.querySelectorAll("nav button").forEach(b=>{b.classList.toggle("on",b.dataset.tab===tab);b.setAttribute("aria-current",b.dataset.tab===tab?"page":"false")});
   ro.disconnect();const f=document.getElementById("fig");if(f){ro.observe(f);drawChart()}

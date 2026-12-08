@@ -1109,3 +1109,28 @@ body.live-clock nav .fab-l{color:var(--accent);font-weight:800;font-variant-nume
 .enter .wkhead{animation:actIn .5s ease both}
 @media (prefers-reduced-motion:reduce){.livecard,.ldot,.ldot>i,.ekg-fg,.lc-go::after,.sb-flow,.tl-i.last .tl-n,.bub>span.pr,.act-prs,body.lifting nav .fab-c::before,.enter .card.act,.enter .act-x .xb-bar i,.enter .wkhead{animation:none!important}}
 .act-x>.bub>span.pr{background:linear-gradient(100deg,var(--pr) 0%,color-mix(in srgb,var(--pr) 45%,#fff) 45%,var(--pr) 60%);background-size:220% 100%;color:var(--prInk)}
+
+/* Branded loader in the header */
+.hload{display:inline-flex;align-items:center;gap:14px;vertical-align:middle;height:1.1em}
+.hl-bb{width:96px;height:36px;flex:none;overflow:visible}
+.hl-bar{fill:currentColor;opacity:.9}
+.hl-p{fill:currentColor;transform-box:fill-box;transform-origin:center;animation:hlPlate 2.4s ease-in-out infinite}
+.hl-p.p2{animation-delay:.15s}
+.hl-lift{animation:hlLift 2.4s cubic-bezier(.5,0,.3,1) infinite}
+.hl-msg{position:relative;display:inline-block;height:1.15em;width:8.6em;overflow:hidden;font-size:.62em;line-height:1;opacity:.92;white-space:nowrap}
+.hl-msg>span{position:absolute;left:0;top:0;opacity:0;animation:hlMsg 6.4s infinite}
+.hl-msg>span:nth-child(2){animation-delay:1.6s}.hl-msg>span:nth-child(3){animation-delay:3.2s}.hl-msg>span:nth-child(4){animation-delay:4.8s}
+.hl-msg>span::after{content:"…"}
+@keyframes hlPlate{0%{transform:scaleY(0);opacity:0}18%,82%{transform:none;opacity:1}100%{transform:scaleY(0);opacity:0}}
+@keyframes hlLift{0%,25%{transform:translateY(6px)}50%,70%{transform:translateY(-6px)}100%{transform:translateY(6px)}}
+@keyframes hlMsg{0%{opacity:0;transform:translateY(60%)}5%,22%{opacity:1;transform:none}27%,100%{opacity:0;transform:translateY(-60%)}}
+@media (prefers-reduced-motion:reduce){.hl-p,.hl-lift,.hl-msg>span{animation:none!important}.hl-msg>span:first-child{opacity:1}}
+
+/* Gentle entrances when a screen first opens */
+@keyframes popIn{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:none}}
+.enter>section.card:not(.act):not(.livecard){animation:actIn .45s cubic-bezier(.2,1,.3,1) both}
+.enter>section.card:nth-child(2){animation-delay:.05s}.enter>section.card:nth-child(3){animation-delay:.1s}.enter>section.card:nth-child(4){animation-delay:.15s}.enter>section.card:nth-child(5){animation-delay:.2s}.enter>section.card:nth-child(n+6){animation-delay:.25s}
+.enter .sh-week>span{animation:popIn .45s cubic-bezier(.3,1.5,.5,1) both}
+.enter .sh-week>span:nth-child(2){animation-delay:.05s}.enter .sh-week>span:nth-child(3){animation-delay:.1s}.enter .sh-week>span:nth-child(4){animation-delay:.15s}.enter .sh-week>span:nth-child(5){animation-delay:.2s}.enter .sh-week>span:nth-child(6){animation-delay:.25s}.enter .sh-week>span:nth-child(7){animation-delay:.3s}
+.enter .fitbar i{transform-origin:left center;animation:barGrow .9s cubic-bezier(.2,1,.3,1) .2s both}
+@media (prefers-reduced-motion:reduce){.enter>section.card,.enter .sh-week>span,.enter .fitbar i{animation:none!important}}

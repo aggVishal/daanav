@@ -1651,13 +1651,18 @@ function recapSpec(per,pkey){
   const before={},now={};for(const w of S.workouts){const tgt=inP(w)?now:w.date<(per==="week"?key:key+"-01")?before:null;if(!tgt)continue;
     for(const e of w.ex)for(const st of e.sets){if(!st.w)continue;const v=e1rm(st);if(!tgt[e.name]||v>tgt[e.name])tgt[e.name]=v}}
   const gains=Object.keys(now).filter(n=>before[n]&&now[n]-before[n]>0.01).map(n=>({name:n,right:"+"+kg(Math.round((now[n]-before[n])*2)/2)+" kg",badge:"▲ 1RM"})).sort((a,b)=>parseFloat(b.right.slice(1))-parseFloat(a.right.slice(1)));
-  const rows=gains.length?gains.slice(0,3):Object.keys(now).slice(0,3).map(n=>({name:n,right:kg(Math.round(now[n]*2)/2)+" kg",badge:"1RM"}));
+  // Fill the bottom of the card: biggest gains first, then best lifts of the period (up to 5 rows).
+  const top=Object.keys(now).filter(n=>!gains.some(g=>g.name===n)).sort((a,b)=>now[b]-now[a]).map(n=>({name:n,right:kg(Math.round(now[n]*2)/2)+" kg",badge:"1RM"}));
+  const rows=gains.slice(0,5).concat(top).slice(0,5);
   const wEnd=(()=>{const d=parse(per==="week"?key:key+"-01");if(per==="week")d.setDate(d.getDate()+6);return dkey(d)})();
   const ym=per==="week"?monthOf(wEnd>today?today:wEnd):key,mk=[];
   if(per==="week"){const d=parse(key);for(let i=0;i<7;i++){const k=dkey(d);if(k.slice(0,7)===ym)mk.push(+k.slice(8));d.setDate(d.getDate()+1)}}
   const wkLabel=per==="week"?"WEEK OF "+short(key).toUpperCase():monthName(ym).toUpperCase();
   const isNow=key===(per==="week"?weekOf(today):monthOf(today)),pn=pName(key),gym=ws.filter(w=>!isRun(w)&&!isStretch(w)).length;
   const km=Math.round(ws.filter(isRun).reduce((a,w)=>a+w.run.km,0)*10)/10;
+  if(km>0)rows.unshift({name:pl(ws.filter(isRun).length,"run"),right:kmStr(km)+" km",badge:"RUN"});
+  const stMin=ws.filter(isStretch).reduce((a,w)=>a+w.stretch.mins,0);if(stMin>0)rows.splice(km>0?1:0,0,{name:"Stretching",right:hm(stMin),badge:"FLEX"});
+  if(rows.length>5)rows.length=5;
   const H={red:per==="week"?["MY WEEK","IN IRON."]:["MY MONTH","IN IRON."],iron:per==="week"?["WEEKLY","GRIND."]:["MONTHLY","GRIND."],chalk:per==="week"?["WEEK","RECAP."]:["MONTH","RECAP."]}[curTheme()];
   const pairs=[[pn,pl(ws.length,"workout")],["Days trained",String(days.size)]];
   if(gym)pairs.push(["Volume",fmt(vol)+" kg"]);if(km>0)pairs.push(["Running",kmStr(km)+" km"]);pairs.push(["PRs",String(prs)]);if(isNow)pairs.push(["Streak",pl(weekStreak(),"week")]);

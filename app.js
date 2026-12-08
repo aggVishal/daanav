@@ -1633,17 +1633,13 @@ async function drawStory(sp){
   y=cy+chh+80;
   }
   // rows (exercises / strength gains)
-  const maxY=1490;
+  const maxY=1600;
   (sp.rows||[]).forEach(r=>{if(y>maxY)return;
     c.strokeStyle=P.line;c.lineWidth=2;c.beginPath();c.moveTo(X,y-54);c.lineTo(X+IW,y-54);c.stroke();
     c.font="800 "+BODY.replace("{s}",38);const rw2=c.measureText(r.right).width;
     let lx=X;if(r.badge){c.font="800 "+BODY.replace("{s}",24);const bw=c.measureText(r.badge).width+40;c.fillStyle=P.hot;rrect(c,X,y-34,bw,44,22);c.fill();c.fillStyle=P.hotInk;c.fillText(r.badge,X+20,y-4);lx=X+bw+16}
     c.fillStyle=P.ink;fitFont(c,r.name,"700 "+BODY,38,IW-rw2-(lx-X)-30);c.fillText(r.name,lx,y);
     c.font="800 "+BODY.replace("{s}",38);c.textAlign="right";c.fillStyle=t==="chalk"?P.ink:P.acc;c.fillText(r.right,X+IW,y);c.textAlign="left";y+=80});
-  // promo footer (kept above the bottom ~250px Instagram covers)
-  const py=1530;c.fillStyle=P.acc;rrect(c,X,py,IW,150,36);c.fill();
-  c.fillStyle=P.accInk;fitFont(c,"Track your gym progress — free","800 "+BODY,40,IW-80);c.fillText("Track your gym progress — free",X+40,py+64);
-  c.globalAlpha=.85;c.font="600 "+BODY.replace("{s}",36);c.fillText(APP_URL,X+40,py+118);c.globalAlpha=1;
   return new Promise(r=>cv.toBlob(r,"image/png"));
 }
 /* Weekly / monthly recap story from the Progress tab. */

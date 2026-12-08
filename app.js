@@ -642,7 +642,7 @@ function viewProgress(){
   return '<section class="card"><h3>'+esc(pName(cur))+'</h3><div class="tiles">'+
     '<button class="tile tilebtn" data-act="showprs" aria-label="See all your PRs"><span>New PRs</span><b class="num">'+prsIn(cur)+'</b><em>tap to see the list ›</em></button>'+tile("Workouts",c.n,chip(ch(c.n,p.n),lbl))+
     tile("Sets",c.sets,chip(ch(c.sets,p.sets),lbl))+tile("Volume (kg)",fmt(c.vol),'<em class="note">weight × reps</em>'+chip(ch(c.vol,p.vol),lbl))+'</div>'+
-    (pOff===0?'<button class="btn wide sharebtn recapbtn" data-act="sharerecap">'+SHARE_ICON+'Share my '+(period==="week"?"week":"month")+' to story</button>':'')+'</section>';
+    (by[cur].n?'<button class="btn wide sharebtn recapbtn" data-act="sharerecap" data-key="'+cur+'">'+SHARE_ICON+(pOff===0?'Share my '+(period==="week"?"week":"month"):'Share '+esc(pName(cur)))+' to story</button>':'')+'</section>';
     },
     fitness:()=>fitnessCard(cur),
     consistency:()=>consistencyCard(),
@@ -1643,8 +1643,8 @@ async function drawStory(sp){
   return new Promise(r=>cv.toBlob(r,"image/png"));
 }
 /* Weekly / monthly recap story from the Progress tab. */
-function recapSpec(per){
-  const today=dkey(new Date()),key=per==="week"?weekOf(today):monthOf(today),inP=w=>(per==="week"?weekOf(w.date):monthOf(w.date))===key;
+function recapSpec(per,pkey){
+  const today=dkey(new Date()),key=pkey||(per==="week"?weekOf(today):monthOf(today)),inP=w=>(per==="week"?weekOf(w.date):monthOf(w.date))===key;
   const ws=S.workouts.filter(inP),days=new Set(ws.map(w=>w.date)),vol=ws.reduce((a,w)=>a+volOf(w),0),sets=ws.reduce((a,w)=>a+allSets(w).length,0);
   let prs=0;{const best={},hit=new Set();for(const w of sorted())for(const e of w.ex)for(const s of e.sets){const b=best[e.name]||0;if(inP(w)&&b>0&&s.w>b)hit.add(e.name);if(s.w>b)best[e.name]=s.w}prs=hit.size}
   // strength gains: best e1RM in period vs before
@@ -1652,13 +1652,19 @@ function recapSpec(per){
     for(const e of w.ex)for(const st of e.sets){if(!st.w)continue;const v=e1rm(st);if(!tgt[e.name]||v>tgt[e.name])tgt[e.name]=v}}
   const gains=Object.keys(now).filter(n=>before[n]&&now[n]-before[n]>0.01).map(n=>({name:n,right:"+"+kg(Math.round((now[n]-before[n])*2)/2)+" kg",badge:"▲ 1RM"})).sort((a,b)=>parseFloat(b.right.slice(1))-parseFloat(a.right.slice(1)));
   const rows=gains.length?gains.slice(0,3):Object.keys(now).slice(0,3).map(n=>({name:n,right:kg(Math.round(now[n]*2)/2)+" kg",badge:"1RM"}));
-  const ym=monthOf(today),mk=[];
+  const wEnd=(()=>{const d=parse(per==="week"?key:key+"-01");if(per==="week")d.setDate(d.getDate()+6);return dkey(d)})();
+  const ym=per==="week"?monthOf(wEnd>today?today:wEnd):key,mk=[];
   if(per==="week"){const d=parse(key);for(let i=0;i<7;i++){const k=dkey(d);if(k.slice(0,7)===ym)mk.push(+k.slice(8));d.setDate(d.getDate()+1)}}
   const wkLabel=per==="week"?"WEEK OF "+short(key).toUpperCase():monthName(ym).toUpperCase();
+  const isNow=key===(per==="week"?weekOf(today):monthOf(today)),pn=pName(key),gym=ws.filter(w=>!isRun(w)&&!isStretch(w)).length;
+  const km=Math.round(ws.filter(isRun).reduce((a,w)=>a+w.run.km,0)*10)/10;
   const H={red:per==="week"?["MY WEEK","IN IRON."]:["MY MONTH","IN IRON."],iron:per==="week"?["WEEKLY","GRIND."]:["MONTHLY","GRIND."],chalk:per==="week"?["WEEK","RECAP."]:["MONTH","RECAP."]}[curTheme()];
-  return{pairs:[[per==="week"?"This week":"This month",pl(ws.length,"workout")],["Days trained",String(days.size)],["Volume",fmt(vol)+" kg"],["PRs",String(prs)],["Streak",pl(weekStreak(),"week")]],
-    dateLabel:wkLabel,kicker:(per==="week"?"THIS WEEK":"THIS MONTH")+" · "+pl(ws.length,"WORKOUT").toUpperCase(),h:H,
-    stats:[["WORKOUTS",String(ws.length),""],["DAYS",String(days.size),""],["PRs",String(prs),"",prs>0],["VOLUME",vol>=1e5?(vol/1000).toFixed(0)+"k":fmt(vol),"kg"]],
+  const pairs=[[pn,pl(ws.length,"workout")],["Days trained",String(days.size)]];
+  if(gym)pairs.push(["Volume",fmt(vol)+" kg"]);if(km>0)pairs.push(["Running",kmStr(km)+" km"]);pairs.push(["PRs",String(prs)]);if(isNow)pairs.push(["Streak",pl(weekStreak(),"week")]);
+  const stats=[["WORKOUTS",String(ws.length),""],["PRs",String(prs),"",prs>0],[km>0?"RUN":"DAYS",km>0?kmStr(km):String(days.size),km>0?"km":""],["VOLUME",vol>=1e5?(vol/1000).toFixed(0)+"k":fmt(vol),"kg"]];
+  return{pairs,
+    dateLabel:wkLabel,kicker:pn.toUpperCase()+" · "+pl(ws.length,"WORKOUT").toUpperCase(),h:H,
+    stats,
     ym,cal:[...trainedDays()].filter(k=>k.slice(0,7)===ym).map(k=>+k.slice(8)),runDays:runDaysIn(ym),bothDays:bothDaysIn(ym),stretchDays:stretchDaysIn(ym),mark:mk,streak:weekStreak(),monthDays:monthDays(ym),rows,count:ws.length};
 }
 let shareSpec=null;
@@ -1822,7 +1828,7 @@ app.addEventListener("click",e=>{
     case"allrecs":recsAll=!recsAll;render();break;
     case"rmphoto":removePhoto();break;
     case"pickdate":openDatePicker(b.dataset.for);break;
-    case"sharerecap":{const sp=recapSpec(period);if(!sp.count){toast("Log a workout "+(period==="week"?"this week":"this month")+" first",null);break}openShare(sp);break}
+    case"sharerecap":{const sp=recapSpec(period,d.key);if(!sp.count){toast("Log a workout "+(period==="week"?"this week":"this month")+" first",null);break}openShare(sp);break}
     case"guesttry":enterGuest();break;
     case"guestsignup":navPush({auth:"open"});authOpen=true;authMode="signup";authMsg="";render();window.scrollTo(0,0);break;
     case"guestsignin":navPush({auth:"open"});authOpen=true;authMode="signin";authMsg="";render();window.scrollTo(0,0);break;

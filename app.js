@@ -328,7 +328,7 @@ function viewWorkout(){
     const stBtn='<button class="card runbtn" data-act="stretchform"><span class="pbi" aria-hidden="true">'+actIcon("stretch")+'</span><span class="pbt"><b>Log stretching</b><small>Enter the time and what you stretched</small></span><span class="go" aria-hidden="true">›</span></button>';
     return (gender()?'':genderCard())+(user.name||isGuest()?'':nameCard(true))+dateCard+'<div class="actbtns">'+runBtn+stBtn+'</div>'+'<section class="card"><h2>Pick a body part</h2><p class="sub">You can add more body parts once you’ve started.</p><div class="parts">'+
       partsOrder().map(p=>'<button class="part" data-start="'+p+'"><b>'+p+'</b><small>'+lastTrained(p)+'</small></button>').join("")+
-      '</div></section><section class="card"><h3>This week</h3><div class="tiles">'+tile("Workouts",ws.length)+tile("Volume",fmt(ws.reduce((a,w)=>a+volOf(w),0))+" kg")+'</div></section>';
+      '</div></section><section class="card"><h3>This week</h3><div class="tiles">'+tile("Workouts",ws.filter(w=>!isStretch(w)).length)+tile("Volume",fmt(ws.reduce((a,w)=>a+volOf(w),0))+" kg")+'</div></section>';
   }
   if(A.cur!=null&&A.ex[A.cur]) return viewLogger(A);
   setHead(A.edit?"Editing · "+long(A.date):long(A.date)+(A.past?" · past workout":""),A.parts.join(" + "));
@@ -624,7 +624,7 @@ function viewProgress(){
   const cmpOpts=all.slice(Math.max(0,oldest-1),idx).reverse();
   const prv=pCmp&&cmpOpts.includes(pCmp)?pCmp:all[idx-1]||all[0];
   const by={};for(const k of keys.concat([prv]))by[k]={vol:0,sets:0,n:0,parts:{}};
-  for(const w of S.workouts){const k=keyOf(w);if(!by[k])continue;by[k].n++;by[k].vol+=volOf(w);
+  for(const w of S.workouts){const k=keyOf(w);if(!by[k])continue;if(!isStretch(w))by[k].n++;by[k].vol+=volOf(w);
     for(const e of w.ex){by[k].sets+=e.sets.length;by[k].parts[e.part]=(by[k].parts[e.part]||0)+e.sets.length}}
   const c=by[cur],p=by[prv];
   const ch=(a,b)=>b?Math.round((a-b)/b*100):null;
@@ -775,7 +775,7 @@ function trophyState(list){
   const best={},first1={},max1={},months={},weekParts={},exs=new Set(),earned={};
   let run=0,lastWk=null,lastDate=null;
   for(const w of ws){
-    s.n++;const wk=weekOf(w.date);
+    if(!isStretch(w))s.n++;const wk=weekOf(w.date);
     if(wk!==lastWk){let nx=null;if(lastWk){const p=parse(lastWk);p.setDate(p.getDate()+7);nx=dkey(p)}run=nx===wk?run+1:1;lastWk=wk}
     s.bestRun=Math.max(s.bestRun,run);
     if(lastDate&&(parse(w.date)-parse(lastDate))/864e5>=14)s.comebacks++;
@@ -829,7 +829,7 @@ function viewHome(){
   setHead("Home","Your training");
   const ws=sorted().reverse(),st=weekStreak(),today=dkey(new Date()),wk=weekOf(today),days=[0,0,0,0,0,0,0];
   S.workouts.filter(x=>weekOf(x.date)===wk).forEach(x=>{days[(parse(x.date).getDay()+6)%7]=1});
-  const nWeek=S.workouts.filter(x=>weekOf(x.date)===wk).length,ti=(parse(today).getDay()+6)%7;
+  const nWeek=S.workouts.filter(x=>weekOf(x.date)===wk&&!isStretch(x)).length,ti=(parse(today).getDay()+6)%7;
   let h=(gender()?'':genderCard())+(user.name||isGuest()?'':nameCard(true));
   if(S.active)h+='<button class="card resume" data-tab-go="workout"><span class="pbi" aria-hidden="true">'+actIcon("gym")+'</span><span class="pbt"><b>Workout in progress</b><small>'+esc(S.active.parts.join(" + "))+' · '+pl(S.active.ex.reduce((a,e)=>a+e.sets.length,0),"set")+' so far</small></span><span class="go" aria-hidden="true">›</span></button>';
   h+='<section class="card streak-hero"><div class="sh-top"><div><span class="sh-n num">'+st+'</span><span class="sh-l">week<br>streak</span></div>'+
@@ -1664,11 +1664,12 @@ function recapSpec(per,pkey){
   const stMin=ws.filter(isStretch).reduce((a,w)=>a+w.stretch.mins,0);if(stMin>0)rows.splice(km>0?1:0,0,{name:"Stretching",right:hm(stMin),badge:"FLEX"});
   if(rows.length>5)rows.length=5;
   const H={red:per==="week"?["MY WEEK","IN IRON."]:["MY MONTH","IN IRON."],iron:per==="week"?["WEEKLY","GRIND."]:["MONTHLY","GRIND."],chalk:per==="week"?["WEEK","RECAP."]:["MONTH","RECAP."]}[curTheme()];
-  const pairs=[[pn,pl(ws.length,"workout")],["Days trained",String(days.size)]];
+  const nW=ws.filter(w=>!isStretch(w)).length;
+  const pairs=[[pn,pl(nW,"workout")],["Days trained",String(days.size)]];
   if(gym)pairs.push(["Volume",fmt(vol)+" kg"]);if(km>0)pairs.push(["Running",kmStr(km)+" km"]);pairs.push(["PRs",String(prs)]);if(isNow)pairs.push(["Streak",pl(weekStreak(),"week")]);
-  const stats=[["WORKOUTS",String(ws.length),""],["PRs",String(prs),"",prs>0],[km>0?"RUN":"DAYS",km>0?kmStr(km):String(days.size),km>0?"km":""],["VOLUME",vol>=1e5?(vol/1000).toFixed(0)+"k":fmt(vol),"kg"]];
+  const stats=[["WORKOUTS",String(nW),""],["PRs",String(prs),"",prs>0],[km>0?"RUN":"DAYS",km>0?kmStr(km):String(days.size),km>0?"km":""],["VOLUME",vol>=1e5?(vol/1000).toFixed(0)+"k":fmt(vol),"kg"]];
   return{pairs,
-    dateLabel:wkLabel,kicker:pn.toUpperCase()+" · "+pl(ws.length,"WORKOUT").toUpperCase(),h:H,
+    dateLabel:wkLabel,kicker:pn.toUpperCase()+" · "+pl(nW,"WORKOUT").toUpperCase(),h:H,
     stats,
     ym,cal:[...trainedDays()].filter(k=>k.slice(0,7)===ym).map(k=>+k.slice(8)),runDays:runDaysIn(ym),bothDays:bothDaysIn(ym),stretchDays:stretchDaysIn(ym),mark:mk,streak:weekStreak(),monthDays:monthDays(ym),rows,count:ws.length};
 }

@@ -1149,3 +1149,6 @@ body.live-clock nav .fab-l{color:var(--accent);font-weight:800;font-variant-nume
 .sb-mini b{font:var(--dw) 20px/1 var(--display);font-stretch:var(--ds);font-variant-numeric:tabular-nums;color:var(--ink)}
 .sb-mini .sb-end{height:36px;padding:0 14px;font-size:14px}
 body.sb-out .sb-mini{transform:none;opacity:1;pointer-events:auto}
+.sessbar.editing .livepill{background:var(--soft);color:var(--ink)}
+.sessbar.editing .sb-flow{display:none}
+.sb-ml{font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}

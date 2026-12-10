@@ -349,8 +349,9 @@ function viewWorkout(){
   const todayK=dkey(new Date());
   const doneEx=A.ex.filter(e=>e.sets.length),bb=bestBefore(A.edit);
   let h='';
-  if(!A.edit)h+='<div class="sb-mini" aria-hidden="true">'+LIVEDOT+(A.past?'':'<b class="num" data-live-clock>'+liveClock(A)+'</b>')+'<button class="sb-end" data-act="'+(first?"endempty":"finish")+'" tabindex="-1">End</button></div>';
-  if(!A.edit)h+='<section class="card sessbar"><div class="sb-top"><span class="livepill">'+LIVEDOT+(A.past?"LOGGING A PAST WORKOUT":"IN PROGRESS")+'</span>'+'<span class="sb-right">'+(A.past?'':'<b class="num sb-clock" data-live-clock>'+liveClock(A)+'</b>')+'<button class="sb-end" data-act="'+(first?"endempty":"finish")+'">End</button></span></div>'+
+  const endAct=A.edit?"endedit":first?"endempty":"finish",endLbl=A.edit?"Done":"End",clk=A.past||A.edit?'':'<b class="num sb-clock" data-live-clock>'+liveClock(A)+'</b>';
+  h+='<div class="sb-mini" aria-hidden="true">'+(A.edit?'<span class="sb-ml">Editing</span>':LIVEDOT+(A.past?'':'<b class="num" data-live-clock>'+liveClock(A)+'</b>'))+'<button class="sb-end" data-act="'+endAct+'" tabindex="-1">'+endLbl+'</button></div>';
+  h+='<section class="card sessbar'+(A.edit?' editing':'')+'"><div class="sb-top"><span class="livepill">'+(A.edit?'':LIVEDOT)+(A.edit?"EDITING · "+esc(short(A.date).toUpperCase()):A.past?"LOGGING A PAST WORKOUT":"IN PROGRESS")+'</span>'+'<span class="sb-right">'+clk+'<button class="sb-end" data-act="'+endAct+'">'+endLbl+'</button></span></div>'+
     '<div class="sb-stats"><span><small>Exercises</small><b class="num">'+doneEx.length+'</b></span><span><small>Sets</small><b class="num">'+doneEx.reduce((a,e)=>a+e.sets.length,0)+'</b></span><span><small>Volume</small><b class="num">'+fmt(volOf(A))+'<em> kg</em></b></span></div><i class="sb-flow" aria-hidden="true" data-sync="2200"></i></section>';
   h+='<section class="card datecard"><div class="daterow"><h3>Workout date</h3><button class="chip datepick on" data-act="pickdate" data-for="act" aria-haspopup="dialog" aria-label="Change workout date"><span>'+(A.date===todayK?"Today":esc(short(A.date)))+'</span></button></div>'+
     (A.past?'<div class="durrow"><label for="actMinsIn">How long was it?</label><span><input type="number" id="actMinsIn" inputmode="numeric" min="5" max="300" step="5" value="'+(A.mins||60)+'" data-hm="1"> min'+hmNote(A.mins||60)+'</span></div>'
@@ -376,8 +377,7 @@ function viewWorkout(){
     return mine?'<div class="exw">'+b+'<button class="exdel'+(arm?' arm':'')+'" data-rmcustom="'+esc(n)+'" data-part="'+part+'" aria-label="'+(arm?'Confirm remove ':'Remove ')+esc(n)+'">'+(arm?'Remove':'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>')+'</button></div>':b;
   }).join("")+'</div>';
   h+='<form id="customForm" style="margin-top:12px" class="row"><input type="text" id="customName" maxlength="50" placeholder="Add your own '+part.toLowerCase()+' exercise" aria-label="Custom exercise name"><button class="btn ghost" type="submit" style="flex:0 0 auto">Add</button></form></section>';
-  if(A.edit)h+='<div class="stickybar"><div class="row">'+(first?'':'<button class="btn" data-act="finish">Save changes</button>')+
-     '<button class="btn ghost" data-act="discard">Cancel editing</button></div></div>';
+
   return h;
 }
 function lastTrained(p){
@@ -1208,7 +1208,7 @@ function render(){
 /* When the session bar scrolls away, a small floating "clock · End" pill takes its place. */
 let sbObs=null;
 function watchSessbar(){if(sbObs){sbObs.disconnect();sbObs=null}document.body.classList.remove("sb-out");const el=app.querySelector(".sessbar");if(!el||!("IntersectionObserver" in window))return;
-  sbObs=new IntersectionObserver(([en])=>document.body.classList.toggle("sb-out",!en.isIntersecting&&en.boundingClientRect.top<0));sbObs.observe(el)}
+  sbObs=new IntersectionObserver(([en])=>document.body.classList.toggle("sb-out",!en.isIntersecting&&en.boundingClientRect.top<0));const o=sbObs;setTimeout(()=>{if(sbObs===o)o.observe(el)},250)}
 /* Looping animations restart when a screen re-renders; start each one at the right point of its cycle instead. */
 let lastEnterTab=null;const loopT0=performance.now();
 function syncLoops(){const t=performance.now()-loopT0;document.querySelectorAll("[data-sync]").forEach(el=>{const d=+el.dataset.sync;if(d)el.style.animationDelay=-(t%d)+"ms"})}
@@ -1333,6 +1333,13 @@ function askEndEmpty(){const box=document.getElementById("dpick");dp=null;
     '<button type="button" class="btn wide danger" data-enddiscard="1" style="margin-top:12px">Discard workout</button>'+
     '<button type="button" class="link" data-dpclose="1" style="display:block;margin:10px auto 0">Keep training</button></div>';
   box.hidden=false;navPush({ov:"dpick"})}
+/* Done while editing a saved workout: save or throw away the changes. */
+function askEndEdit(){const A=S.active,box=document.getElementById("dpick");dp=null;const sets=A.ex.reduce((x,e)=>x+e.sets.length,0);
+  box.innerHTML='<div class="dp-card dur-card" role="dialog" aria-modal="true" aria-label="Done editing"><h3>Done editing?</h3><p class="fin-sum"><b>'+pl(A.ex.length,"exercise")+'</b> · <b>'+pl(sets,"set")+'</b> · '+esc(long(A.date))+'</p>'+
+    '<button type="button" class="btn wide" data-editsave="1" style="margin-top:12px">Save changes</button>'+
+    '<button type="button" class="btn wide ghost danger" data-enddiscard="1" style="margin-top:8px">Cancel editing</button>'+
+    '<button type="button" class="link" data-dpclose="1" style="display:block;margin:10px auto 0">Keep editing</button></div>';
+  box.hidden=false;navPush({ov:"dpick"})}
 function askFinish(){
   const A=S.active,box=document.getElementById("dpick");dp=null;
   const el=A.past?(A.mins||60):liveMins(A),sets=A.ex.reduce((x,e)=>x+e.sets.length,0),vol=A.ex.reduce((x,e)=>x+e.sets.reduce((y,s)=>y+s.w*s.r,0),0);
@@ -1349,6 +1356,7 @@ function askFinish(){
 }
 document.getElementById("dpick").addEventListener("click",e=>{
   const q=e.target.closest("[data-durq]");if(q){document.getElementById("durSheetIn").value=q.dataset.durq;document.querySelectorAll("[data-durq]").forEach(x=>x.classList.toggle("on",x===q));return}
+  if(e.target.closest("[data-editsave]")){e.stopImmediatePropagation();navReplace({tab});closeDatePicker(true);finish();return}
   if(e.target.closest("[data-enddiscard]")){e.stopImmediatePropagation();navReplace({tab});closeDatePicker(true);discardWorkout();return}
   const ok=e.target.closest("[data-durok]"),keep=e.target.closest("[data-durkeep]");if(!ok&&!keep)return;
   e.stopImmediatePropagation();
@@ -1889,6 +1897,7 @@ app.addEventListener("click",e=>{
     case"toggleParts":showAllParts=!showAllParts;render();break;
     case"discard":discardWorkout();break;
     case"endempty":askEndEmpty();break;
+    case"endedit":askEndEdit();break;
     case"syncnow":setSync("saving");syncNow();break;
     case"signout":signOut();break;
     case"shareinvite":shareInvite();break;

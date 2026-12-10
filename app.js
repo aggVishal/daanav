@@ -592,7 +592,16 @@ function runningCard(cur){
     '<div class="runbest"><span><small>Longest run</small><b class="num">'+kmStr(longest.run.km)+' km</b><small>'+short(longest.date)+'</small></span>'+
     (fastest?'<span><small>Fastest pace</small><b class="num">'+paceStr(fastest.run.mins,fastest.run.km)+' /km</b><small>'+kmStr(fastest.run.km)+' km · '+short(fastest.date)+'</small></span>':'')+
     [[5,"Fastest 5K"],[10,"Fastest 10K"]].map(([d,l])=>{const c=all.filter(w=>w.run.km>=d);if(!c.length)return"";const bw=c.reduce((m,w)=>w.run.mins/w.run.km<m.run.mins/m.run.km?w:m,c[0]);return '<span><small>'+l+'</small><b class="num">'+mmss(bw.run.mins/bw.run.km*d)+'</b><small>'+short(bw.date)+'</small></span>'}).join("")+
-    '</div><button class="link tro-more" data-act="showprs">Running PR history</button></section>';
+    '</div>'+runOverall(all)+'<button class="link tro-more" data-act="showprs">Running PR history</button></section>';
+}
+/* All-time running: total km with a bar toward the next distance milestone. */
+function runOverall(all){
+  const km=Math.round(all.reduce((a,w)=>a+w.run.km,0)*10)/10,mins=all.reduce((a,w)=>a+w.run.mins,0);
+  const ms=[10,25,50,100,250,500,1000,2000,5000],next=ms.find(m=>m>km)||Math.ceil((km+1)/1000)*1000,prev=[0].concat(ms).filter(m=>m<=km).pop()||0;
+  const pct=Math.max(2,Math.min(100,Math.round((km-prev)/(next-prev)*100)));
+  return '<div class="runall"><div class="ra-h"><span><small>All time</small><b class="num" data-count>'+kmStr(km)+'</b><em> km</em></span><span class="ra-side">'+pl(all.length,"run")+' · '+hm(mins)+'</span></div>'+
+    '<div class="ra-bar" role="progressbar" aria-label="All-time distance toward '+next+' km" aria-valuemin="'+prev+'" aria-valuemax="'+next+'" aria-valuenow="'+km+'"><i style="width:'+pct+'%"></i></div>'+
+    '<div class="ra-f"><span>'+(prev?prev+' km':'Start')+'</span><span><b>'+kmStr(Math.round((next-km)*10)/10)+' km</b> to '+next+' km</span></div></div>';
 }
 function consistencyCard(){
   const cur=monthOf(dkey(new Date()));if(!calYm||calYm>cur)calYm=cur;

@@ -1202,3 +1202,15 @@ body.sb-out .sb-mini{transform:none;opacity:1;pointer-events:auto}
 .ra-f{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;font-weight:600}
 .ra-f b{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.enter .ra-bar i{animation:none}}
+/* all-time running chart */
+@keyframes raDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes raFade{from{opacity:0}to{opacity:1}}
+.ra-chart{display:block;width:100%;height:130px;margin:10px 0 4px;overflow:visible}
+.ra-goal{stroke:var(--mute);stroke-width:1;stroke-dasharray:4 4;opacity:.7;vector-effect:non-scaling-stroke}
+.ra-gl,.ra-ax{fill:var(--mute);font-size:9px;font-weight:700}
+.ra-area{fill:color-mix(in srgb,var(--run) 18%,transparent);stroke:none}
+.ra-line{fill:none;stroke:var(--run);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;stroke-dasharray:1}
+.ra-dots circle{fill:var(--card);stroke:var(--run);stroke-width:2;vector-effect:non-scaling-stroke}
+.enter .ra-line{animation:raDraw 1.4s cubic-bezier(.4,0,.2,1) .2s both}
+.enter .ra-area,.enter .ra-dots{animation:raFade .6s ease 1.1s both}
+@media (prefers-reduced-motion:reduce){.enter .ra-line,.enter .ra-area,.enter .ra-dots{animation:none}}

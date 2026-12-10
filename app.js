@@ -600,8 +600,21 @@ function runOverall(all){
   const ms=[10,25,50,100,250,500,1000,2000,5000],next=ms.find(m=>m>km)||Math.ceil((km+1)/1000)*1000,prev=[0].concat(ms).filter(m=>m<=km).pop()||0;
   const pct=Math.max(2,Math.min(100,Math.round((km-prev)/(next-prev)*100)));
   return '<div class="runall"><div class="ra-h"><span><small>All time</small><b class="num" data-count>'+kmStr(km)+'</b><em> km</em></span><span class="ra-side">'+pl(all.length,"run")+' · '+hm(mins)+'</span></div>'+
-    '<div class="ra-bar" role="progressbar" aria-label="All-time distance toward '+next+' km" aria-valuemin="'+prev+'" aria-valuemax="'+next+'" aria-valuenow="'+km+'"><i style="width:'+pct+'%"></i></div>'+
+    raChart(all,km,next)+
     '<div class="ra-f"><span>'+(prev?prev+' km':'Start')+'</span><span><b>'+kmStr(Math.round((next-km)*10)/10)+' km</b> to '+next+' km</span></div></div>';
+}
+/* Cumulative distance over time, with the next milestone as a dashed target line. */
+function raChart(all,km,next){
+  const runs=all.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.start||0)-(b.start||0)),t0=+parse(runs[0].date),t1=Math.max(+parse(dkey(new Date())),t0+864e5);
+  const W=300,H=120,L=4,R=4,T=10,B=18,top=Math.max(next,km)*1.05,X=t=>L+(t-t0)/(t1-t0)*(W-L-R),Y=v=>T+(1-v/top)*(H-T-B);
+  let c=0;const pts=[[X(t0),Y(0)]];for(const w of runs){const x=X(+parse(w.date));pts.push([x,Y(c)]);c+=w.run.km;pts.push([x,Y(c)])}pts.push([X(t1),Y(c)]);
+  const d=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(""),area=d+"L"+X(t1).toFixed(1)+" "+Y(0)+"L"+X(t0).toFixed(1)+" "+Y(0)+"Z";
+  let cc=0;const dots=runs.map(w=>{cc+=w.run.km;return '<circle cx="'+X(+parse(w.date)).toFixed(1)+'" cy="'+Y(cc).toFixed(1)+'" r="3"/>'}).join("");
+  const mo=k=>parse(k).toLocaleDateString("en-IN",{day:"numeric",month:"short"});
+  return '<svg class="ra-chart" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="Total running distance over time: '+kmStr(km)+' km so far, next milestone '+next+' km">'+
+    '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(next).toFixed(1)+'" y2="'+Y(next).toFixed(1)+'" class="ra-goal"/><text x="'+(W-R)+'" y="'+(Y(next)-4).toFixed(1)+'" text-anchor="end" class="ra-gl">'+next+' km</text>'+
+    '<path d="'+area+'" class="ra-area"/><path d="'+d+'" class="ra-line" pathLength="1"/><g class="ra-dots">'+dots+'</g>'+
+    '<text x="'+L+'" y="'+(H-4)+'" class="ra-ax">'+mo(runs[0].date)+'</text><text x="'+(W-R)+'" y="'+(H-4)+'" text-anchor="end" class="ra-ax">Today</text></svg>';
 }
 function consistencyCard(){
   const cur=monthOf(dkey(new Date()));if(!calYm||calYm>cur)calYm=cur;

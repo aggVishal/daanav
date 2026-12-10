@@ -902,7 +902,10 @@ function viewHome(){
       '<span class="act-x xrows">'+(()=>{const prevTop={},bb={};for(const p of chrono){if(p===w)break;for(const e of p.ex){const t=Math.max(0,...e.sets.map(x=>+x.w||0));prevTop[e.name]=t;if(t>(bb[e.name]||0))bb[e.name]=t}}
         return w.ex.slice(0,open?99:3).map(e=>{const t=e.sets.reduce((m,x)=>x.w>m.w||(x.w===m.w&&x.r>m.r)?x:m,e.sets[0]),pv=prevTop[e.name];
           const d=pv==null?'<em class="xd new">New</em>':t.w>pv?'<em class="xd up">▲ '+kg(t.w-pv)+' kg</em>':t.w<pv?'<em class="xd dn">▼ '+kg(pv-t.w)+' kg</em>':'<em class="xd eq">=</em>';
-          return '<span class="xr"><i>'+esc(e.name)+(prs.includes(e.name)?' <b class="prb">PR</b>':'')+'</i><b class="num">'+(t.w?wl(t.w,1):"BW")+' × '+t.r+'</b>'+d+'</span>'+(open?setBubbles(e,bb,"xb-sets"):'')}).join("")})()+
+          if(!open)return '<span class="xr"><i>'+esc(e.name)+(prs.includes(e.name)?' <b class="prb">PR</b>':'')+'</i><b class="num">'+(t.w?wl(t.w,1):"BW")+' × '+t.r+'</b>'+d+'</span>';
+          const before=bb[e.name]||0,top=Math.max(0,...e.sets.map(x=>+x.w||0));let hit=false;
+          return '<span class="xblk"><span class="xblk-h"><i>'+esc(e.name)+(prs.includes(e.name)?' <b class="prb">PR</b>':'')+'</i>'+d+'</span><span class="xsets">'+
+            e.sets.map((x,k)=>{const pr=!hit&&before>0&&(+x.w||0)===top&&top>before;if(pr)hit=true;return '<span class="xs'+(pr?' pr':'')+'"><small>Set '+(k+1)+'</small><b class="num">'+(x.w?kg(x.w):"BW")+'<em>×</em>'+x.r+'</b></span>'}).join("")+'</span></span>'}).join("")})()+
       (!open&&w.ex.length>3?'<span class="more">+'+(w.ex.length-3)+' more · tap to see all</span>':'')+'</span></button>';
     const nTro=TROPHIES.filter(t=>earned[t.id]===w.date).length,ach=[prs.length?pl(prs.length,"PR"):"",nTro?nTro+(nTro===1?" trophy":" trophies"):""].filter(Boolean).join(" · ");
     const shareRow='<div class="act-f"><span class="act-ach">'+(ach?'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+TI.star+'</svg>'+ach:'')+'</span><button class="act-share" data-sharew="'+w.id+'" aria-label="Share this workout">'+SHARE_ICON+'Share</button></div>';

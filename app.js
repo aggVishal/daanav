@@ -860,6 +860,12 @@ function liveCard(){
     '<span class="lc-stats"><span><small>Exercises</small><b class="num">'+done.length+'</b></span><span><small>Sets</small><b class="num">'+sets+'</b></span><span><small>Volume</small><b class="num">'+fmt(volOf(A))+'<em> kg</em></b></span></span>'+
     '<span class="lc-foot"><span class="lc-now">'+(last?'Last: '+esc(last.name)+' · '+pl(last.sets.length,"set"):'Pick your first exercise')+'</span><span class="lc-go">Resume<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></span></button>';
 }
+/* Photos a person chose to collapse on Home (kept on this device). */
+const PH_CAM='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>';
+const PH_EYEOFF='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-3 4.2M6.6 6.6C4.3 8 2.7 10.2 2 12c1 2.5 5 7 10 7a9.7 9.7 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+const phHideKey=()=>"daanav-phhide:"+(user&&user.id||"guest");
+function phHidden(){try{return JSON.parse(localStorage.getItem(phHideKey())||"[]")}catch(e){return[]}}
+function togglePhoto(id){const l=phHidden(),i=l.indexOf(id);if(i<0)l.push(id);else l.splice(i,1);try{localStorage.setItem(phHideKey(),JSON.stringify(l.slice(-300)))}catch(e){}render()}
 function viewHome(){
   setHead("Home","Your training");
   const ws=sorted().reverse(),st=weekStreak(),today=dkey(new Date()),wk=weekOf(today),days=[0,0,0,0,0,0,0];
@@ -888,7 +894,7 @@ function viewHome(){
     const st0=startTime(w),title=isRun(w)?"Run":isStretch(w)?"Stretching":w.parts.join(" + ");
     const kind=isRun(w)?"run":isStretch(w)?"stretch":"gym",vs=vsLast(w);
     h+='<section class="card act k-'+kind+(open?' open':'')+'" style="--i:'+(idx++)+'"><button class="wk" data-open="'+w.id+'" aria-expanded="'+open+'">'+
-      '<span class="act-h"><span class="act-ic" aria-hidden="true">'+actIcon(kind)+'</span><span class="act-ht"><span class="act-t">'+esc(title)+'</span><small>'+relDay(w.date)+(st0?' · '+st0:'')+(mins&&kind!=="run"?' · '+hm(mins):'')+'</small></span>'+(prs.length?'<span class="act-prs">'+pl(prs.length,"PR")+'</span>':'')+'</span>'+
+      '<span class="act-h"><span class="act-ic" aria-hidden="true">'+actIcon(kind)+'</span><span class="act-ht"><span class="act-t'+(title.length>22?' long':'')+'">'+esc(title)+'</span><small>'+relDay(w.date)+(st0?' · '+st0:'')+(mins&&kind!=="run"?' · '+hm(mins):'')+'</small></span>'+(prs.length?'<span class="act-prs">'+pl(prs.length,"PR")+'</span>':'')+'</span>'+
       (isStretch(w)?'<span class="act-s"><span><small>Time</small><b class="num">'+hm(w.stretch.mins)+'</b></span><span><small>Areas</small><b class="num">'+w.stretch.areas.length+'</b></span></span><span class="act-x stx">'+w.stretch.areas.map(a=>'<em>'+esc(a)+'</em>').join("")+'</span>':
       isRun(w)?'<span class="act-s"><span><small>Distance</small><b class="num">'+kmStr(runKm(w))+' km</b></span><span><small>Time</small><b class="num">'+runTime(runMins(w))+'</b></span><span><small>Pace</small><b class="num">'+paceStr(runMins(w),runKm(w))+' /km</b></span></span>':
       '<span class="act-s"><span><small>Time</small><b class="num">'+(mins?hm(mins):'–')+'</b></span><span><small>Sets</small><b class="num">'+allSets(w).length+'</b></span><span><small>Volume</small><b class="num">'+fmt(volOf(w))+' kg</b></span>'+(vs?'<span class="act-vs'+(vs[0]==="▼"?" dn":"")+'">'+vs+'</span>':'')+'</span>')+
@@ -900,7 +906,8 @@ function viewHome(){
       (!open&&w.ex.length>3?'<span class="more">+'+(w.ex.length-3)+' more · tap to see all</span>':'')+'</span></button>';
     const nTro=TROPHIES.filter(t=>earned[t.id]===w.date).length,ach=[prs.length?pl(prs.length,"PR"):"",nTro?nTro+(nTro===1?" trophy":" trophies"):""].filter(Boolean).join(" · ");
     const shareRow='<div class="act-f"><span class="act-ach">'+(ach?'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+TI.star+'</svg>'+ach:'')+'</span><button class="act-share" data-sharew="'+w.id+'" aria-label="Share this workout">'+SHARE_ICON+'Share</button></div>';
-    if(w.photo||open)h+='<div class="act-ph" data-phw="'+w.id+'" data-mode="'+(open?"feed":"feed-ro")+'">'+photoSlot(w.id,open?"feed":"feed-ro")+'</div>';
+    if(w.photo&&phHidden().includes(w.id))h+='<button class="ph-show" data-phtoggle="'+w.id+'" aria-expanded="false"><span class="ph-ic" aria-hidden="true">'+PH_CAM+'</span><span>Photo hidden</span><b>Show</b></button>';
+    else if(w.photo||open)h+='<div class="act-phw">'+(w.photo?'<button class="ph-hide" data-phtoggle="'+w.id+'" aria-expanded="true" aria-label="Hide photo">'+PH_EYEOFF+'<span>Hide</span></button>':'')+'<div class="act-ph" data-phw="'+w.id+'" data-mode="'+(open?"feed":"feed-ro")+'">'+photoSlot(w.id,open?"feed":"feed-ro")+'</div></div>';
     if(open)h+='<div class="row act-a"><button class="btn" data-editw="'+w.id+'">'+(isRun(w)?"Edit run":isStretch(w)?"Edit stretch":"Edit workout")+'</button><button class="btn ghost" data-delw="'+w.id+'">Delete</button></div>';
     h+=shareRow;
     h+='</section>';
@@ -1863,6 +1870,7 @@ app.addEventListener("click",e=>{
     if(a==="Full body")R.areas=R.areas.includes(a)?[]:["Full body"];else{R.areas=R.areas.filter(x=>x!=="Full body");R.areas=R.areas.includes(a)?R.areas.filter(x=>x!==a):R.areas.concat([a])}
     R.msg="";render();return}
   if(d.rmcustom){removeCustom(d.part,d.rmcustom);return}
+  if(d.phtoggle){togglePhoto(d.phtoggle);return}
   if(d.sharew){shareWorkout(d.sharew);return}
   if(d.tromore){troOpen[d.tromore]=!troOpen[d.tromore];render();if(!troOpen[d.tromore]){const el=b.closest(".tro-cat");if(el)el.scrollIntoView({block:"nearest"})}return}
   if(d.pick){pickPart=d.pick;render();return}

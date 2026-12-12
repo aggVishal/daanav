@@ -549,7 +549,7 @@ function calHtml(ym,small){
   let h='<div class="cal'+(small?' sm':'')+'" role="grid" aria-label="'+esc(monthName(ym))+'">'+["M","T","W","T","F","S","S"].map(l=>'<b aria-hidden="true">'+l+'</b>').join("");
   for(let i=0;i<lead;i++)h+='<span class="pad"></span>';
   for(let d=1;d<=n;d++){const k=ym+"-"+pad(d),on=t.has(k),tag=on&&!small?"button":"span";
-    h+='<'+tag+(on&&!small?' data-calday="'+k+'"':'')+' class="'+[on?"on":"",k===today?"today":"",k>today?"fut":""].join(" ").trim()+'" aria-label="'+esc(short(k))+(on?', workout':'')+'">'+(on?'<i>'+actIcon(dayAct(k))+'</i>':'<em>'+d+'</em>')+'</'+tag+'>'}
+    h+='<'+tag+(on&&!small?' data-calday="'+k+'"':'')+' class="'+[on?"on":"",k===today?"today":"",k>today?"fut":""].join(" ").trim()+'" aria-label="'+esc(short(k))+(on?', workout':'')+'">'+(on?'<small class="cd" aria-hidden="true">'+d+'</small><i>'+actIcon(dayAct(k))+'</i>':'<em>'+d+'</em>')+'</'+tag+'>'}
   return h+'</div>';
 }
 let calYm=null;

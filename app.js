@@ -592,7 +592,7 @@ function runningCard(cur){
     '<div class="runbest"><span><small>Longest run</small><b class="num">'+kmStr(longest.run.km)+' km</b><small>'+short(longest.date)+'</small></span>'+
     (fastest?'<span><small>Fastest pace</small><b class="num">'+paceStr(fastest.run.mins,fastest.run.km)+' /km</b><small>'+kmStr(fastest.run.km)+' km · '+short(fastest.date)+'</small></span>':'')+
     [[5,"Fastest 5K"],[10,"Fastest 10K"]].map(([d,l])=>{const c=all.filter(w=>w.run.km>=d);if(!c.length)return"";const bw=c.reduce((m,w)=>w.run.mins/w.run.km<m.run.mins/m.run.km?w:m,c[0]);return '<span><small>'+l+'</small><b class="num">'+mmss(bw.run.mins/bw.run.km*d)+'</b><small>'+short(bw.date)+'</small></span>'}).join("")+
-    '</div>'+runOverall(all)+'<button class="link tro-more" data-act="showprs">Running PR history</button></section>';
+    '</div>'+runOverall(all)+paceChart(all)+'<button class="link tro-more" data-act="showprs">Running PR history</button></section>';
 }
 /* All-time running: total km with a bar toward the next distance milestone. */
 function runOverall(all){
@@ -602,6 +602,22 @@ function runOverall(all){
   return '<div class="runall"><div class="ra-h"><span><small>All time</small><b class="num" data-count>'+kmStr(km)+'</b><em> km</em></span><span class="ra-side">'+pl(all.length,"run")+' · '+hm(mins)+'</span></div>'+
     raChart(all,km,next)+
     '<div class="ra-f"><span>'+(prev?prev+' km':'Start')+'</span><span><b>'+kmStr(Math.round((next-km)*10)/10)+' km</b> to '+next+' km</span></div></div>';
+}
+/* Pace over time: one dot per run (1 km+), faster is higher, with a dashed line for your average. */
+function paceChart(all){
+  const runs=all.filter(w=>w.run.km>=1&&w.run.mins>0).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.start||0)-(b.start||0));if(runs.length<2)return"";
+  const p=runs.map(w=>w.run.mins/w.run.km),lo=Math.min(...p),hi=Math.max(...p),pad=Math.max(.25,(hi-lo)*.2),mn=lo-pad,mx=hi+pad,avg=p.reduce((a,b)=>a+b,0)/p.length;
+  const W=300,H=110,L=4,R=4,T=10,B=18,n=runs.length,X=i=>L+i/(n-1)*(W-L-R),Y=v=>T+((v-mn)/(mx-mn))*(H-T-B);
+  const d=p.map((v,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1)).join(""),best=p.indexOf(lo);
+  const k=Math.min(3,Math.floor(n/2)),a0=p.slice(0,k).reduce((a,b)=>a+b,0)/k,a1=p.slice(-k).reduce((a,b)=>a+b,0)/k,diff=a0-a1;
+  const trend=Math.abs(diff)<1/60?'<span class="pc-t eq">Steady pace</span>':diff>0?'<span class="pc-t up">▲ '+mmss(diff)+' /km faster</span>':'<span class="pc-t dn">▼ '+mmss(-diff)+' /km slower</span>';
+  const mo=k=>parse(k).toLocaleDateString("en-IN",{day:"numeric",month:"short"});
+  return '<div class="runall pacech"><div class="ra-h"><span><small>Pace</small><b class="num">'+paceStr(p[n-1],1)+'</b><em> /km latest</em></span>'+trend+'</div>'+
+    '<svg class="ra-chart pc-chart" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="Pace over your last '+n+' runs. Best '+paceStr(lo,1)+' per km, average '+paceStr(avg,1)+' per km">'+
+    '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(avg).toFixed(1)+'" y2="'+Y(avg).toFixed(1)+'" class="ra-goal"/><text x="'+(W-R)+'" y="'+(Y(avg)-4).toFixed(1)+'" text-anchor="end" class="ra-gl">avg '+paceStr(avg,1)+'</text>'+
+    '<path d="'+d+'" class="ra-line" pathLength="1"/><g class="ra-dots">'+p.map((v,i)=>'<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="'+(i===best?4.5:3)+'"'+(i===best?' class="best"':'')+'/>').join("")+'</g>'+
+    '<text x="'+L+'" y="'+(H-4)+'" class="ra-ax">'+mo(runs[0].date)+'</text><text x="'+(W-R)+'" y="'+(H-4)+'" text-anchor="end" class="ra-ax">'+mo(runs[n-1].date)+'</text></svg>'+
+    '<div class="ra-f"><span>Best <b>'+paceStr(lo,1)+' /km</b></span><span>Higher = faster</span></div></div>';
 }
 /* Cumulative distance over time, with the next milestone as a dashed target line. */
 function raChart(all,km,next){

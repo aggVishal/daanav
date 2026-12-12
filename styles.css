@@ -1214,3 +1214,11 @@ body.sb-out .sb-mini{transform:none;opacity:1;pointer-events:auto}
 .enter .ra-line{animation:raDraw 1.4s cubic-bezier(.4,0,.2,1) .2s both}
 .enter .ra-area,.enter .ra-dots{animation:raFade .6s ease 1.1s both}
 @media (prefers-reduced-motion:reduce){.enter .ra-line,.enter .ra-area,.enter .ra-dots{animation:none}}
+/* pace chart */
+.pacech .ra-h b{color:var(--ink)}
+.pc-t{font-size:13px;font-weight:800;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pc-t.up{color:var(--good);background:color-mix(in srgb,var(--good) 15%,transparent)}
+.pc-t.dn{color:var(--bad);background:color-mix(in srgb,var(--bad) 13%,transparent)}
+.pc-t.eq{color:var(--mute);background:var(--card)}
+.pacech .ra-chart{height:110px}
+.pacech .ra-dots circle.best{fill:var(--pr);stroke:var(--pr)}
